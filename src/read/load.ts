@@ -66,6 +66,8 @@ export type DocPage = {
    * bookmarked (an HTTP gateway link). Empty when the read was redirected to another document.
    */
   exactUrl: string
+  /** The site's name (its home document's name), for the thin site row above the page; "" when unknown. */
+  siteName: string
 }
 export type DirItem = {
   bookmarkUrl: string
@@ -205,6 +207,18 @@ async function accountMeta(server: string, uid: string): Promise<{name: string; 
   const m = {name: String(a?.metadata?.name ?? ''), icon: mediaUrl(server, a?.metadata?.icon, 'S')}
   if (generation(server) === started) metaCache.set(key, m)
   return m
+}
+
+/** A site's name: its home document's name (an account's profile can be empty while its site has a name). */
+async function siteName(server: string, uid: string): Promise<string> {
+  const key = `${server}|site:${uid}`
+  const hit = metaCache.get(key)
+  if (hit) return hit.name
+  const started = generation(server)
+  const m = await api(server, 'ResourceMetadata', {id: hmUrl(uid)})
+  const name = String(m?.metadata?.name ?? '').trim()
+  if (generation(server) === started) metaCache.set(key, {name, icon: ''})
+  return name
 }
 
 /** An account as a Person: its profile name (else short id) and avatar on `server`. */
@@ -503,7 +517,7 @@ async function buildPage(server: string, requested: string, link: string | undef
       icon: mediaUrl(server, doc.metadata?.icon, 'S'), error: '', authors: [], date: '', at: dateMs(doc.updateTime),
       blocks: [], children: listed, dirHref: '', version: typeof doc.version === 'string' ? doc.version : '',
       bookmarkUrl: canonicalBookmarkUrl(link!, {origin: server, uid}) ?? '', shareUrl: link!,
-      appPages: true, unlistedPages: unlisted, exactUrl: ref === requestedRef ? exactUrl : '',
+      appPages: true, unlistedPages: unlisted, siteName: '', exactUrl: ref === requestedRef ? exactUrl : '',
     }
   }
   let content = allContent
@@ -575,9 +589,10 @@ async function buildPage(server: string, requested: string, link: string | undef
       ),
     )
   const authorUids: string[] = Array.isArray(doc.authors) ? [...new Set<string>(doc.authors)] : []
-  const [children, authors] = await Promise.all([
+  const [children, authors, site] = await Promise.all([
     focus ? Promise.resolve([]) : childItems(server, uid, path, content),
     Promise.all(authorUids.slice(0, 5).map((a) => person(server, a))),
+    focus ? Promise.resolve('') : siteName(server, uid).catch(() => ''),
     Promise.all(work),
   ])
   // Only offer a star for an address this page actually represents. Keep a redirect,
@@ -605,6 +620,7 @@ async function buildPage(server: string, requested: string, link: string | undef
     appPages: false,
     unlistedPages: [],
     exactUrl: ref === requestedRef ? exactUrl : '',
+    siteName: site,
     shareUrl: link || `${server}/hm/${hmUrl(ref).slice(5)}`,
   }
 }
@@ -656,6 +672,7 @@ function failedPage(server: string, ref: string, link: string | undefined, e: un
     appPages: false,
     unlistedPages: [],
     exactUrl: '',
+    siteName: '',
     shareUrl: address && address.kind !== 'invalid' ? link ?? '' : '',
   }
 }
