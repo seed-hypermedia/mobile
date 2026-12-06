@@ -93,8 +93,8 @@ function withValidation(page, r) {
   ]
   // The block-type marker of Seed's markdown dialect (hypermedia/build/markdown-dialect.md) makes it a Video block.
   // seed-cli uploads file:// media only for images: the first write uploads the video as an image, the second turns the
-  // block into a Video with the uploaded link (see seed()).
-  if (embed) lines.push(r.videoLink ? `![The recorded run of ${r.id}: ${r.title}](${r.videoLink}) <!-- id:runvideo type:Video attrs:{"width":320} -->` : `![The recorded run of ${r.id}: ${r.title}](file://${video}) <!-- id:runupload attrs:{"width":320} -->`, '')
+  // block into a Video with the uploaded link, in the dialect's link form for a Video (see seed()).
+  if (embed) lines.push(r.videoLink ? `[Video](${r.videoLink}) <!-- id:runvideo type:Video attrs:{"width":320} -->` : `![The recorded run of ${r.id}: ${r.title}](file://${video}) <!-- id:runupload attrs:{"width":320} -->`, '')
   else if (r.poster) lines.push(`![The end of the recorded run of ${r.id}. The video is on the story runs page.](file://${join(out, r.poster)}) <!-- id:runposter attrs:{"width":320} -->`, '')
   lines.push('| Step | Result |', '| --- | --- |')
   for (const s of r.steps) lines.push(`| ${s.n}. ${s.caption.replace(/\|/g, '\\|')} | ${s.ok ? 'passed' : s.error ? `failed: ${s.error.replace(/\|/g, '\\|').replace(/\n/g, ' ')}` : 'not reached'} |`)
