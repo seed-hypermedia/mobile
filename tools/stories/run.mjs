@@ -29,7 +29,7 @@ mkdirSync(out, {recursive: true})
 const sh = (cmd, cmdArgs, opts = {}) => {
   const r = spawnSync(cmd, cmdArgs, {encoding: 'utf8', ...opts})
   if (r.status !== 0) throw new Error(`${cmd} ${cmdArgs.join(' ')}: ${(r.stderr || r.stdout || '').slice(-800)}`)
-  return r.stdout.trim()
+  return (r.stdout || '').trim()
 }
 const commit = sh('git', ['-C', app, 'rev-parse', 'HEAD'])
 
