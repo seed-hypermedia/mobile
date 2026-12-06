@@ -92,7 +92,9 @@ function withValidation(page, r) {
     '',
   ]
   // The block-type marker of Seed's markdown dialect (hypermedia/build/markdown-dialect.md) makes it a Video block.
-  if (embed) lines.push(`![The recorded run of ${r.id}: ${r.title}](file://${video}) <!-- id:runvideo type:Video attrs:{"width":320} -->`, '')
+  // seed-cli uploads file:// media only for images: the first write uploads the video as an image, the second turns the
+  // block into a Video with the uploaded link (see seed()).
+  if (embed) lines.push(r.videoLink ? `![The recorded run of ${r.id}: ${r.title}](${r.videoLink}) <!-- id:runvideo type:Video attrs:{"width":320} -->` : `![The recorded run of ${r.id}: ${r.title}](file://${video}) <!-- id:runvideo attrs:{"width":320} -->`, '')
   else if (r.poster) lines.push(`![The end of the recorded run of ${r.id}. The video is on the story runs page.](file://${join(out, r.poster)}) <!-- id:runposter attrs:{"width":320} -->`, '')
   lines.push('| Step | Result |', '| --- | --- |')
   for (const s of r.steps) lines.push(`| ${s.n}. ${s.caption.replace(/\|/g, '\\|')} | ${s.ok ? 'passed' : s.error ? `failed: ${s.error.replace(/\|/g, '\\|').replace(/\n/g, ' ')}` : 'not reached'} |`)
@@ -101,6 +103,16 @@ function withValidation(page, r) {
   const existing = /^# Validation\b[\s\S]*?(?=^# |(?![\s\S]))/m
   if (existing.test(page)) return page.replace(existing, section)
   return /^# Trace\b/m.test(page) ? page.replace(/^# Trace\b/m, section + '# Trace') : page.trimEnd() + '\n\n' + section
+}
+
+/** The link of the block with this id, anywhere in a document's content. */
+function linkOf(blocks, blockId) {
+  for (const b of blocks) {
+    if (b.block?.id === blockId) return b.block.link || null
+    const inner = linkOf(b.children ?? [], blockId)
+    if (inner) return inner
+  }
+  return null
 }
 
 function seed() {
@@ -114,6 +126,11 @@ function seed() {
       const file = join(dir, `${r.id}.md`)
       writeFileSync(file, withValidation(page, r))
       sh(seedCli, ['document', 'update', id, '-f', file], {cwd: tmpdir(), env: process.env})
+      const uploaded = linkOf(JSON.parse(sh(seedCli, ['document', 'get', id, '--json'], {cwd: tmpdir()})).document?.content ?? [], 'runvideo')
+      if (uploaded) {
+        writeFileSync(file, withValidation(sh(seedCli, ['document', 'get', id], {cwd: tmpdir()}), {...r, videoLink: uploaded}))
+        sh(seedCli, ['document', 'update', id, '-f', file], {cwd: tmpdir(), env: process.env})
+      }
       console.log(`page: ${r.id} ${r.status}`)
       spawnSync('sleep', ['3'])
     }
