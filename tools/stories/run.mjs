@@ -1,0 +1,146 @@
+#!/usr/bin/env bun
+// Runs the story scripts in stories/ on an iOS simulator and records each one.
+//
+//   bun tools/stories/run.mjs --sim <udid> [--out <dir>] [--only <substring>] [--no-build] [--pace <ms>]
+//
+// For each story: a fresh app storage, the simulator screen recorded with `simctl io recordVideo`, the story's steps
+// driven through Exact's agent with UIKit's own timing and bars, then one small MP4 with each step's caption burned in,
+// a poster JPEG, and a result. Writes <out>/<ID>.mp4, <out>/<ID>.jpg and <out>/results.json. Exit 1 when a story fails.
+// Needs Xcode, ffmpeg, and Exact at ../exact (or EXACT2). The fixture server (tools/test-server) is started here.
+import {spawn, spawnSync} from 'node:child_process'
+import {existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs'
+import {join, relative, resolve} from 'node:path'
+import {driver} from '../../stories/lib.mjs'
+
+const app = resolve(import.meta.dirname, '../..')
+const args = process.argv.slice(2)
+const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback)
+const sim = opt('--sim', process.env.EXACT_SIM)
+if (!sim) throw new Error('--sim <udid> (or EXACT_SIM): a simulator this run may own')
+const out = resolve(opt('--out', join(app, 'target/stories')))
+const only = opt('--only', '')
+const pace = Number(opt('--pace', 900))
+process.env.EXACT_SIM = sim
+process.env.EXACT_APP_DIR = app
+const exact = resolve(app, process.env.EXACT2 ?? '../exact')
+const {open, textOf} = await import(resolve(exact, 'scripts/agent.mjs'))
+mkdirSync(out, {recursive: true})
+
+const sh = (cmd, cmdArgs, opts = {}) => {
+  const r = spawnSync(cmd, cmdArgs, {encoding: 'utf8', ...opts})
+  if (r.status !== 0) throw new Error(`${cmd} ${cmdArgs.join(' ')}: ${(r.stderr || r.stdout || '').slice(-800)}`)
+  return r.stdout.trim()
+}
+const commit = sh('git', ['-C', app, 'rev-parse', 'HEAD'])
+
+if (!args.includes('--no-build')) {
+  console.log('building the app for the simulator')
+  sh('bun', ['exact.mjs', 'ios', '--sim', sim], {cwd: app, stdio: ['ignore', 'ignore', 'pipe']})
+}
+
+// The fixture server: mock activity, vault and agents, and a read-only proxy to hyper.media (tools/test-server).
+const fixtures = spawn('bun', ['tools/test-server/index.ts'], {cwd: app, stdio: 'ignore'})
+await new Promise((r) => setTimeout(r, 1500))
+
+function storyFiles(dir) {
+  const found = []
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name)
+    if (statSync(path).isDirectory()) found.push(...storyFiles(path))
+    else if (name.endsWith('.story.mjs')) found.push(path)
+  }
+  return found.sort()
+}
+
+/** Burns one caption per step into the recording, shrinks it, and takes a poster from the last step. */
+function encode(raw, story, steps, status, mp4, jpg) {
+  const esc = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, '’').replace(/:/g, '\\:').replace(/%/g, '\\%')
+  const head = `${story.id} · ${story.title}`
+  const filters = [
+    'fps=12',
+    'scale=360:-2',
+    // A band for the captions at the top, where the status bar is.
+    "drawbox=x=0:y=0:w=iw:h=74:color=black@0.72:t=fill",
+    `drawtext=text='${esc(head)}':x=10:y=8:fontsize=13:fontcolor=white@0.85`,
+    ...steps.map((s) => {
+      const mark = s.ok ? '' : s.error ? '  ✗' : ''
+      const text = esc(`${s.n}. ${s.caption}${mark}`)
+      return `drawtext=text='${text}':x=10:y=30:fontsize=15:fontcolor=${s.ok || !s.error ? 'white' : '0xff6b6b'}:enable='between(t,${(s.start / 1000).toFixed(2)},${((s.end ?? s.start + 2000) / 1000 + 0.6).toFixed(2)})'`
+    }),
+    `drawtext=text='${status === 'pass' ? 'PASS' : 'FAIL'}':x=w-tw-10:y=8:fontsize=13:fontcolor=${status === 'pass' ? '0x7ee787' : '0xff6b6b'}`,
+  ]
+  sh('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-vf', filters.join(','), '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '34', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4])
+  const last = steps.at(-1)
+  const at = last ? Math.max(0, (last.end ?? last.start) / 1000 - 0.3) : 1
+  sh('ffmpeg', ['-y', '-loglevel', 'error', '-ss', at.toFixed(2), '-i', mp4, '-frames:v', '1', '-q:v', '5', jpg])
+}
+
+const results = []
+let failed = 0
+try {
+  for (const file of storyFiles(join(app, 'stories'))) {
+    if (only && !file.includes(only)) continue
+    const story = (await import(file)).default
+    const raw = join(out, `${story.id}.raw.mov`)
+    rmSync(raw, {force: true})
+    console.log(`▶ ${story.id} ${story.title}`)
+    const recorder = spawn('xcrun', ['simctl', 'io', sim, 'recordVideo', '--codec=h264', '--force', raw], {stdio: 'ignore'})
+    await new Promise((r) => setTimeout(r, 1200))
+    const clockStart = Date.now()
+    let session, steps = [], error = null
+    try {
+      session = await open({
+        host: 'ios',
+        app,
+        storage: `story-${story.id}`,
+        env: {EXACT_AGENT_STORAGE_FRESH: '1', ...(story.env ?? {})},
+        timing: 'platform',
+        chrome: 'platform',
+        ...(story.url ? {url: story.url} : {}),
+      })
+      const d = driver(session, {textOf, clockStart, pace})
+      steps = d.steps
+      await session.clock('settle')
+      await story.run(d.t)
+    } catch (e) {
+      error = String(e?.message ?? e).slice(0, 800)
+    } finally {
+      await new Promise((r) => setTimeout(r, 800))
+      recorder.kill('SIGINT')
+      await new Promise((r) => recorder.on('exit', r))
+      try {
+        await session?.close()
+      } catch {}
+    }
+    const status = error ? 'fail' : 'pass'
+    if (error) failed++
+    const mp4 = join(out, `${story.id}.mp4`), jpg = join(out, `${story.id}.jpg`)
+    try {
+      encode(raw, story, steps, status, mp4, jpg)
+      rmSync(raw, {force: true})
+    } catch (e) {
+      error ??= `recording: ${e.message}`
+    }
+    const result = {
+      id: story.id,
+      title: story.title,
+      story: story.story,
+      script: relative(app, file),
+      status,
+      error,
+      steps: steps.map(({n, caption, ok, error: stepError, start, end}) => ({n, caption, ok, error: stepError, start, end})),
+      commit,
+      date: new Date().toISOString(),
+      video: existsSync(mp4) ? `${story.id}.mp4` : null,
+      poster: existsSync(jpg) ? `${story.id}.jpg` : null,
+      bytes: existsSync(mp4) ? statSync(mp4).size : 0,
+    }
+    results.push(result)
+    console.log(`${status === 'pass' ? '✓' : '✗'} ${story.id} ${status}${error ? `: ${error}` : ''} (${Math.round(result.bytes / 1024)} KB)`)
+  }
+} finally {
+  fixtures.kill()
+}
+writeFileSync(join(out, 'results.json'), JSON.stringify({commit, date: new Date().toISOString(), results}, null, 2) + '\n')
+console.log(`${results.length - failed} passed, ${failed} failed`)
+process.exit(failed ? 1 : 0)

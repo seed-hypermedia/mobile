@@ -1,0 +1,103 @@
+// The driver a story script receives. A story script is a person's walk through one user story on the real iOS app:
+// each `step` is one numbered step of the story's walkthrough, shown as a caption in the recorded video.
+/** Real-time pause so the recording shows each screen long enough to watch. */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/** Thrown by `t.check` and the `see`/`text` helpers: the app did not show what the story says it shows. */
+export class StoryFailure extends Error {}
+
+/**
+ * Builds the `t` a story's `run(t)` receives.
+ * `session` is an Exact agent session and `textOf` Exact's text reader; `clockStart` is the recording's start (ms since
+ * epoch); `pace` is the pause after each action, in ms.
+ */
+export function driver(session, {textOf, clockStart, pace = 900}) {
+  const steps = []
+  let current = null
+
+  async function settle() {
+    await session.clock('settle')
+    await session.clock('data')
+    await session.clock('settle')
+  }
+  async function nodes() {
+    return (await session.tree()).nodes
+  }
+  /** Waits up to `ms` for a target (testId, label or text) to be on screen; returns its node or null. */
+  async function waitFor(target, ms = 8000) {
+    const deadline = Date.now() + ms
+    do {
+      await settle()
+      const all = await nodes()
+      const node = await session.find(target, false, false, all)
+      if (node) return {node, all}
+      await sleep(250)
+    } while (Date.now() < deadline)
+    return null
+  }
+
+  const t = {
+    session,
+    settle,
+    /** One step of the walkthrough. The caption is what the video shows while it runs. */
+    async step(caption, body) {
+      current = {n: steps.length + 1, caption, start: Date.now() - clockStart, ok: false}
+      steps.push(current)
+      try {
+        await body()
+        await sleep(pace)
+        current.ok = true
+      } catch (error) {
+        current.error = String(error?.message ?? error).slice(0, 500)
+        await sleep(1500)
+        throw error
+      } finally {
+        current.end = Date.now() - clockStart
+      }
+    },
+    async tap(target) {
+      const found = await waitFor(target)
+      if (!found) throw new StoryFailure(`nothing to tap: "${target}" is not on screen`)
+      await session.tap(target)
+      await settle()
+      await sleep(pace)
+    },
+    async type(target, text) {
+      if (!(await waitFor(target))) throw new StoryFailure(`nothing to type into: "${target}" is not on screen`)
+      await session.type(target, text)
+      await settle()
+      await sleep(pace / 2)
+    },
+    async back() {
+      await session.back()
+      await settle()
+      await sleep(pace)
+    },
+    /** Asserts a target is on screen. */
+    async see(target, ms) {
+      if (!(await waitFor(target, ms))) throw new StoryFailure(`expected "${target}" on screen`)
+    },
+    /** Asserts a target is not on screen. */
+    async gone(target) {
+      await settle()
+      if (await session.find(target, false, false, await nodes())) throw new StoryFailure(`expected "${target}" gone`)
+    },
+    /** The text of a target, after waiting for it. */
+    async text(target) {
+      const found = await waitFor(target)
+      if (!found) throw new StoryFailure(`expected "${target}" on screen`)
+      return textOf(found.all, found.node)
+    },
+    /** Asserts the text of a target equals, or matches, what the story says. */
+    async expectText(target, expected) {
+      const actual = await t.text(target)
+      const ok = expected instanceof RegExp ? expected.test(actual) : actual === expected
+      if (!ok) throw new StoryFailure(`"${target}" shows "${actual}", expected ${expected instanceof RegExp ? expected : `"${expected}"`}`)
+    },
+    check(condition, message) {
+      if (!condition) throw new StoryFailure(message)
+    },
+    pause: sleep,
+  }
+  return {t, steps}
+}
