@@ -1,0 +1,56 @@
+{
+  "commit": "1cecb851c250bd48f43156e7cc1be4897cca589b",
+  "date": "2026-12-06T23:43:45.707Z",
+  "results": [
+    {
+      "id": "US-ID-03",
+      "title": "Switch between my identities",
+      "story": "mobile/user-workflows/identity/switch-identities",
+      "script": "stories/identity/switch-identities.story.mjs",
+      "status": "pass",
+      "error": null,
+      "steps": [
+        {
+          "n": 1,
+          "caption": "Open my identities",
+          "ok": true,
+          "start": 2823,
+          "end": 5066
+        },
+        {
+          "n": 2,
+          "caption": "Bring in a first identity, \"alice\"",
+          "ok": true,
+          "start": 5066,
+          "end": 15465
+        },
+        {
+          "n": 3,
+          "caption": "Bring in a second identity, \"bob\"; it becomes current",
+          "ok": true,
+          "start": 15465,
+          "end": 24676
+        },
+        {
+          "n": 4,
+          "caption": "Tap \"alice\" to switch: she is current at once",
+          "ok": true,
+          "start": 24676,
+          "end": 26929
+        },
+        {
+          "n": 5,
+          "caption": "Switch back to \"bob\"",
+          "ok": true,
+          "start": 26929,
+          "end": 29097
+        }
+      ],
+      "commit": "1cecb851c250bd48f43156e7cc1be4897cca589b",
+      "date": "2026-12-06T23:43:45.707Z",
+      "video": "US-ID-03.mp4",
+      "poster": "US-ID-03.jpg",
+      "bytes": 137804
+    }
+  ]
+}
