@@ -64,17 +64,22 @@ function encode(raw, story, steps, status, mp4, jpg) {
     // A band for the captions at the top, where the status bar is.
     "drawbox=x=0:y=0:w=iw:h=74:color=black@0.72:t=fill",
     `drawtext=text='${esc(head)}':x=10:y=8:fontsize=13:fontcolor=white@0.85`,
-    ...steps.map((s) => {
-      const mark = s.ok ? '' : s.error ? '  ✗' : ''
-      const text = esc(`${s.n}. ${s.caption}${mark}`)
-      return `drawtext=text='${text}':x=10:y=30:fontsize=15:fontcolor=${s.ok || !s.error ? 'white' : '0xff6b6b'}:enable='between(t,${(s.start / 1000).toFixed(2)},${((s.end ?? s.start + 2000) / 1000 + 0.6).toFixed(2)})'`
+    ...steps.flatMap((s, i) => {
+      const words = `${s.n}. ${s.caption}${s.error ? '  ✗' : ''}`.split(' ')
+      const lines = ['']
+      for (const w of words) {
+        if ((lines.at(-1) + ' ' + w).trim().length > 40 && lines.length < 2) lines.push(w)
+        else lines[lines.length - 1] = (lines.at(-1) + ' ' + w).trim()
+      }
+      const from = (s.start / 1000).toFixed(2)
+      const to = (((steps[i + 1]?.start ?? s.end ?? s.start + 2000) / 1000) + (steps[i + 1] ? 0 : 2)).toFixed(2)
+      const color = s.error ? '0xff6b6b' : 'white'
+      return lines.map((line, j) => `drawtext=text='${esc(line)}':x=10:y=${28 + j * 20}:fontsize=15:fontcolor=${color}:enable='between(t,${from},${to})'`)
     }),
     `drawtext=text='${status === 'pass' ? 'PASS' : 'FAIL'}':x=w-tw-10:y=8:fontsize=13:fontcolor=${status === 'pass' ? '0x7ee787' : '0xff6b6b'}`,
   ]
   sh(ffmpeg, ['-y', '-loglevel', 'error', '-i', raw, '-vf', filters.join(','), '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '34', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4])
-  const last = steps.at(-1)
-  const at = last ? Math.max(0, (last.end ?? last.start) / 1000 - 0.3) : 1
-  sh(ffmpeg, ['-y', '-loglevel', 'error', '-ss', at.toFixed(2), '-i', mp4, '-frames:v', '1', '-q:v', '5', jpg])
+  sh(ffmpeg, ['-y', '-loglevel', 'error', '-sseof', '-0.4', '-i', mp4, '-frames:v', '1', '-q:v', '5', jpg])
 }
 
 const results = []
@@ -86,9 +91,14 @@ try {
     const raw = join(out, `${story.id}.raw.mov`)
     rmSync(raw, {force: true})
     console.log(`▶ ${story.id} ${story.title}`)
-    const recorder = spawn('xcrun', ['simctl', 'io', sim, 'recordVideo', '--codec=h264', '--force', raw], {stdio: 'ignore'})
-    await new Promise((r) => setTimeout(r, 1200))
-    const clockStart = Date.now()
+    const recorder = spawn('xcrun', ['simctl', 'io', sim, 'recordVideo', '--codec=h264', '--force', raw], {stdio: ['ignore', 'pipe', 'pipe']})
+    // Captions are timed from the first recorded frame, which simctl announces on stderr.
+    const clockStart = await new Promise((r) => {
+      const started = (chunk) => /Recording started/i.test(String(chunk)) && r(Date.now())
+      recorder.stderr.on('data', started)
+      recorder.stdout.on('data', started)
+      setTimeout(() => r(Date.now()), 5000)
+    })
     let session, steps = [], error = null
     try {
       session = await open({
