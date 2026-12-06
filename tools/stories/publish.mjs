@@ -91,8 +91,9 @@ function withValidation(page, r) {
     `**${r.status === 'pass' ? 'Passed' : 'Failed'}** on the iOS simulator, ${when(r.date)}, app at [\`${short}\`](https://github.com/${REPO}/commit/${r.commit}). An automatic run walks this story step by step on every change to the app and every night, and records it. [Watch it with the other stories](${PAGES}/#${r.id}). Script: [\`${r.script}\`](https://github.com/${REPO}/blob/${r.commit}/${r.script}).`,
     '',
   ]
-  if (embed) lines.push(`![The recorded run of ${r.id}: ${r.title}](file://${video})`, '')
-  else if (r.poster) lines.push(`![The end of the recorded run of ${r.id}. The video is on the story runs page.](file://${join(out, r.poster)})`, '')
+  // The block-type marker of Seed's markdown dialect (hypermedia/build/markdown-dialect.md) makes it a Video block.
+  if (embed) lines.push(`![The recorded run of ${r.id}: ${r.title}](file://${video}) <!-- id:runvideo type:Video attrs:{"width":320} -->`, '')
+  else if (r.poster) lines.push(`![The end of the recorded run of ${r.id}. The video is on the story runs page.](file://${join(out, r.poster)}) <!-- id:runposter attrs:{"width":320} -->`, '')
   lines.push('| Step | Result |', '| --- | --- |')
   for (const s of r.steps) lines.push(`| ${s.n}. ${s.caption.replace(/\|/g, '\\|')} | ${s.ok ? 'passed' : s.error ? `failed: ${s.error.replace(/\|/g, '\\|').replace(/\n/g, ' ')}` : 'not reached'} |`)
   if (r.error && !r.steps.some((s) => s.error)) lines.push('', `The run stopped: ${r.error.replace(/\n/g, ' ')}`)
