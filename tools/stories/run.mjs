@@ -73,7 +73,7 @@ function encode(raw, story, steps, status, mp4, jpg) {
       }
       const from = (s.start / 1000).toFixed(2)
       const to = (((steps[i + 1]?.start ?? s.end ?? s.start + 2000) / 1000) + (steps[i + 1] ? 0 : 2)).toFixed(2)
-      const color = s.error ? '0xff6b6b' : 'white'
+      const color = s.error ? '0xff6b6b' : s.pending ? '0xd29922' : 'white'
       return lines.map((line, j) => `drawtext=text='${esc(line)}':x=10:y=${28 + j * 20}:fontsize=15:fontcolor=${color}:enable='between(t,${from},${to})'`)
     }),
     `drawtext=text='${status === 'pass' ? 'PASS' : 'FAIL'}':x=w-tw-10:y=8:fontsize=13:fontcolor=${status === 'pass' ? '0x7ee787' : '0xff6b6b'}`,
@@ -140,7 +140,7 @@ try {
       script: relative(app, file),
       status,
       error,
-      steps: steps.map(({n, caption, ok, error: stepError, start, end}) => ({n, caption, ok, error: stepError, start, end})),
+      steps: steps.map(({n, caption, ok, error: stepError, start, end, pending}) => ({n, caption, ok, error: stepError, start, end, pending})),
       commit,
       date: new Date().toISOString(),
       video: existsSync(mp4) ? `${story.id}.mp4` : null,

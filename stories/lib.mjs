@@ -55,6 +55,16 @@ export function driver(session, {textOf, clockStart, pace = 900}) {
         current.end = Date.now() - clockStart
       }
     },
+    /**
+     * A step the story's walkthrough describes but the app on main does not have yet ("Designed, not built" or only in
+     * an open pull request). It is shown in the video as not built and does not fail the run. Replace it with a real
+     * `step` in the pull request that builds it.
+     */
+    async pending(caption, why = 'not built yet') {
+      const at = Date.now() - clockStart
+      steps.push({n: steps.length + 1, caption: `${caption} (${why})`, start: at, end: at + 1800, ok: false, pending: true})
+      await sleep(1800)
+    },
     async tap(target) {
       const found = await waitFor(target)
       if (!found) throw new StoryFailure(`nothing to tap: "${target}" is not on screen`)

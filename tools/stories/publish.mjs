@@ -97,7 +97,7 @@ function withValidation(page, r) {
   if (embed) lines.push(r.videoLink ? `[Video](${r.videoLink}) <!-- id:runvideo type:Video attrs:{"width":320} -->` : `![The recorded run of ${r.id}: ${r.title}](file://${video}) <!-- id:runupload attrs:{"width":320} -->`, '')
   else if (r.poster) lines.push(`![The end of the recorded run of ${r.id}. The video is on the story runs page.](file://${join(out, r.poster)}) <!-- id:runposter attrs:{"width":320} -->`, '')
   lines.push('| Step | Result |', '| --- | --- |')
-  for (const s of r.steps) lines.push(`| ${s.n}. ${s.caption.replace(/\|/g, '\\|')} | ${s.ok ? 'passed' : s.error ? `failed: ${s.error.replace(/\|/g, '\\|').replace(/\n/g, ' ')}` : 'not reached'} |`)
+  for (const s of r.steps) lines.push(`| ${s.n}. ${s.caption.replace(/\|/g, '\\|')} | ${s.ok ? 'passed' : s.pending ? 'not built yet' : s.error ? `failed: ${s.error.replace(/\|/g, '\\|').replace(/\n/g, ' ')}` : 'not reached'} |`)
   if (r.error && !r.steps.some((s) => s.error)) lines.push('', `The run stopped: ${r.error.replace(/\n/g, ' ')}`)
   const section = lines.join('\n') + '\n\n'
   const existing = /^# Validation\b[\s\S]*?(?=^# |(?![\s\S]))/m
