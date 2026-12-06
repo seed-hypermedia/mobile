@@ -32,6 +32,8 @@ const sh = (cmd, cmdArgs, opts = {}) => {
   return (r.stdout || '').trim()
 }
 const commit = sh('git', ['-C', app, 'rev-parse', 'HEAD'])
+// An ffmpeg with drawtext (libfreetype): Homebrew's ffmpeg-full, or FFMPEG.
+const ffmpeg = process.env.FFMPEG ?? (existsSync('/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg') ? '/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg' : 'ffmpeg')
 
 if (!args.includes('--no-build')) {
   console.log('building the app for the simulator')
@@ -69,10 +71,10 @@ function encode(raw, story, steps, status, mp4, jpg) {
     }),
     `drawtext=text='${status === 'pass' ? 'PASS' : 'FAIL'}':x=w-tw-10:y=8:fontsize=13:fontcolor=${status === 'pass' ? '0x7ee787' : '0xff6b6b'}`,
   ]
-  sh('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-vf', filters.join(','), '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '34', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4])
+  sh(ffmpeg, ['-y', '-loglevel', 'error', '-i', raw, '-vf', filters.join(','), '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '34', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4])
   const last = steps.at(-1)
   const at = last ? Math.max(0, (last.end ?? last.start) / 1000 - 0.3) : 1
-  sh('ffmpeg', ['-y', '-loglevel', 'error', '-ss', at.toFixed(2), '-i', mp4, '-frames:v', '1', '-q:v', '5', jpg])
+  sh(ffmpeg, ['-y', '-loglevel', 'error', '-ss', at.toFixed(2), '-i', mp4, '-frames:v', '1', '-q:v', '5', jpg])
 }
 
 const results = []
