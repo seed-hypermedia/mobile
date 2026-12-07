@@ -86,6 +86,7 @@ async function bookmarkCounts(
     server,
     owner,
     epoch,
+    checked: results.filter((r) => r.ok).length,
     items: rows.map((row) => {
       const site = row.url.startsWith('hm://') ? sites.get(new URL(row.url).host) : undefined
       const item = site ? {...row, origin: site.name, site: site.name, icon: site.icon} : row

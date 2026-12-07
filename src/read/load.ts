@@ -9,7 +9,7 @@ import {
   type BookmarkSnapshot,
 } from './bookmarks'
 import {CID} from 'multiformats/cid'
-import {parseSeedAddress, planSeedRead, type Fragment, type ReadPlan} from './address'
+import {hmAddressOf, parseSeedAddress, planSeedRead, type Fragment, type ReadPlan} from './address'
 import {api, siteConfig} from './client'
 import {
   addressRouteOfRef,
@@ -40,7 +40,9 @@ import {
 } from './markdown'
 
 export type {Person} from './markdown'
+type PublicationKind = 'App' | 'Agent'
 export type DocPage = {
+  publicationKind: PublicationKind | ''
   ref: string
   server: string
   uid: string
@@ -65,13 +67,18 @@ export type DocPage = {
   siteName: string
   /** The site's icon URL (its home document's icon), '' for none. */
   siteIcon: string
+  /**
+   * The hm:// form of the exact address shown, with its version, view, block or range as written, even when it cannot be
+   * bookmarked (an HTTP gateway link). Empty when the read was redirected to another document.
+   */
+  exactUrl: string
 }
 export type DirItem = {
   bookmarkUrl: string
   id: string
   href: string
   title: string
-  kind: 'Document' | 'Collection' | 'Agent' | 'App'
+  kind: 'Document' | 'Collection' | PublicationKind
   depth: number
   path: string
 }
@@ -222,6 +229,12 @@ async function siteMeta(server: string, uid: string): Promise<{name: string; ico
 export async function person(server: string, uid: string): Promise<Person> {
   const m = await accountMeta(server, uid).catch(() => ({name: '', icon: ''}))
   return {uid, name: m.name || shortId(uid), avatar: m.icon, href: authorHref(uid), shortId: shortId(uid)}
+}
+
+function publicationKind(type: unknown): PublicationKind | '' {
+  if (type === 'hm://hyper.media/app') return 'App'
+  if (type === 'hm://hyper.media/agent') return 'Agent'
+  return ''
 }
 
 function titleOf(metadata: any, path: string[], uid: string): string {
@@ -479,6 +492,7 @@ async function buildPage(server: string, requested: string, link: string | undef
   let version: string | undefined
   let focus: Fragment | null = null
   let appPages = false
+  let exactUrl = ''
   if (link !== undefined) {
     const plan = await resolveAddress(link)
     if (plan.kind !== 'read') {
@@ -494,10 +508,12 @@ async function buildPage(server: string, requested: string, link: string | undef
     server = plan.origin ?? server
     requestedRef = refOf(plan.uid, target.path)
     version = target.version.kind === 'pinned' ? target.version.value : undefined
+    exactUrl = hmAddressOf(plan.uid, plan.address)
   } else {
     const {uid, path} = parseRef(requested)
     requestedRef = requested === '' ? await siteHomeUid(server) : refOf(uid, path)
     if (!requestedRef) throw new Error('This link is not a document.')
+    exactUrl = hmUrl(requestedRef)
   }
   const {ref, doc} = await fetchDocument(server, requestedRef, version, new Set(), appPages || requested.startsWith('bookmark:'))
   const {uid, path} = parseRef(ref)
@@ -511,7 +527,7 @@ async function buildPage(server: string, requested: string, link: string | undef
       icon: mediaUrl(server, doc.metadata?.icon, 'S'), error: '', authors: [], date: '', at: dateMs(doc.updateTime),
       blocks: [], children: listed, dirHref: '', version: typeof doc.version === 'string' ? doc.version : '',
       bookmarkUrl: canonicalBookmarkUrl(link!, {origin: server, uid}) ?? '', shareUrl: link!,
-      appPages: true, unlistedPages: unlisted, siteName: '', siteIcon: '',
+      publicationKind: '', appPages: true, unlistedPages: unlisted, siteName: '', siteIcon: '', exactUrl: ref === requestedRef ? exactUrl : '',
     }
   }
   let content = allContent
@@ -595,6 +611,7 @@ async function buildPage(server: string, requested: string, link: string | undef
     ? canonicalBookmarkUrl(link, {origin: server, uid: parseRef(requestedRef).uid})
     : canonicalBookmarkUrl(hmUrl(requestedRef))
   return {
+    publicationKind: publicationKind(doc.metadata?.type),
     ref: requested,
     server,
     uid,
@@ -615,6 +632,7 @@ async function buildPage(server: string, requested: string, link: string | undef
     unlistedPages: [],
     siteName: site.name,
     siteIcon: site.icon,
+    exactUrl: ref === requestedRef ? exactUrl : '',
     shareUrl: link || `${server}/hm/${hmUrl(ref).slice(5)}`,
   }
 }
@@ -647,6 +665,7 @@ function failedPage(server: string, ref: string, link: string | undefined, e: un
   }
   const {uid, path} = link === undefined ? parseRef(ref) : {uid: '', path: [] as string[]}
   return {
+    publicationKind: '',
     ref,
     server,
     uid,
@@ -667,6 +686,7 @@ function failedPage(server: string, ref: string, link: string | undefined, e: un
     unlistedPages: [],
     siteName: '',
     siteIcon: '',
+    exactUrl: '',
     shareUrl: address && address.kind !== 'invalid' ? link ?? '' : '',
   }
 }
@@ -713,8 +733,7 @@ export function treeOrder(server: string, uid: string, results: any[]): DirItem[
     if (!path.length) continue
     const ref = refOf(uid, path)
     const title = titleOf(r?.metadata, path, uid)
-    const type = r?.metadata?.type
-    const kind = type === 'hm://hyper.media/agent' ? 'Agent' : type === 'hm://hyper.media/app' ? 'App' : r?.isCollection === true ? 'Collection' : 'Document'
+    const kind = publicationKind(r?.metadata?.type) || (r?.isCollection === true ? 'Collection' : 'Document')
     nodes.set(path.join('/'), {
       item: {
         bookmarkUrl: `hm://${[uid, ...path].map(encodeURIComponent).join('/')}`,

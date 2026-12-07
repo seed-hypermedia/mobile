@@ -62,6 +62,9 @@ shape BookmarkCounts
   owner: string
   epoch: number
   items: BookmarkItem[]
+  // How many bookmarks the server answered for. Start says "Nothing new" only when every eligible bookmark was checked
+  // (a complete comparison), never after a partial or failed check.
+  checked: number
 
 shape Time
   epochAtZero: number
@@ -232,14 +235,15 @@ component App
   derive readShelfItems = readShelfReady ? (readLiveCounts ? readCounts.items : readShelf.items) : []
   // Change awareness: Seed bookmarks with something new since they were last opened, newest change first.
   derive readChangedItems = sortBy(readShelfItems.filter(b => b.kind == "Doc" and b.count > 0), b => 0 - b.changedAt)
-  derive readChangesChecked = readLiveCounts and readShelf.eligible.length > 0
+  derive readChangesChecked = readLiveCounts and readShelf.eligible.length > 0 and readCounts.checked == readShelf.eligible.length
   derive readAckPages = docs.filter(d => trailVisible and trail.lookup == "bookmark" and d.ref == trailLaunch and d.ref == `bookmark:${d.bookmarkUrl}` and d.error == "" and d.server == readLookupServer and d.version != "" and readSavedUrls.includes(d.bookmarkUrl))
   // Page details (Seed Browser step 3): the facts behind the visible Seed page's pill and its details sheet.
   derive readShownPages = trail.kind == "seed" ? docs.filter(d => d.ref == trailLaunch and d.server == readLookupServer and d.error == "" and d.uid != "") : []
+  derive readShownFailed = trail.kind == "seed" and not pending(docs) and docs.filter(d => d.ref == trailLaunch and d.server == readLookupServer and d.error != "").length > 0
   derive readDetailsRef = match first(readShownPages) { case some(d) => (d.path == "" ? d.uid : `${d.uid}/${d.path}`), case none => "" }
   derive readDetailsVersion = match first(readShownPages) { case some(d) => d.version, case none => "" }
-  // The exact address the reader opened (with its block or text range), which the pin link keeps.
-  derive readDetailsAddress = match first(readShownPages) { case some(d) => d.bookmarkUrl, case none => "" }
+  // The exact address the reader opened (with its block or text range, also from an HTTP gateway), which the pin link keeps.
+  derive readDetailsAddress = match first(readShownPages) { case some(d) => d.exactUrl, case none => "" }
   resource readDetails = readPageDetails(readLookupServer, readDetailsRef, readDetailsVersion, readDetailsAddress, readEpoch) as shape PageDetails else empty()
   derive trailVersion = readDetailsRef != "" and readDetails.ref == readDetailsRef and readDetails.server == readLookupServer and readDetails.version == readDetailsVersion ? readDetails.number : 0
   task readLoadedBookmark when readBookmarkAckEntry == trail.token and not trailLeaving and readBookmarkOpenedOwner == currentAccount and not pending(docs) and readAckPages.length > 0 key = `${trail.token}|${readEpoch}`
@@ -270,7 +274,9 @@ component App
   state activityAskServer = ""
   state activityAskAccount = ""
   state activityAskAt = 0
-  derive activityActive = appSheetAt >= 0 and stack(nav).slice(appSheetAt).filter(e => e.name == "activity" or e.name == "activity-email").length > 0
+  // Inbox reads are signed, so they run only while an Inbox screen is the visible one, not while another screen (such as
+  // Identity, where the person may choose another identity) covers it.
+  derive activityActive = appSheetAt >= 0 and ["activity", "activity-email"].includes(top(nav).name)
   resource activityData = activityLoad(activityAskServer, activityAskAccount, activityAskAt > 0, time.utcOffset) with activityAskAt as shape ActivityPage else empty()
   mutation activityChanged as shape ActivityReply refreshes activityData then activityAfterChange
   derive activityReady = activityData.account == currentAccount and activityData.server == server
@@ -296,6 +302,12 @@ component App
   state agentsDraft = ""
   // Search and go's Ask: the question waits in the composer of the conversation the person opens next.
   state agentsAsk = ""
+  // The identity whose unsent question and composer draft these are. Another identity never sees or sends them: a
+  // switch drops them (agentsScopeDraft), and the views read them only while the owner is the agents account.
+  state agentsDraftOwner = ""
+  derive agentsDraftMine = agentsDraftOwner == agentsAccount
+  task agentsScopeDraft when not agentsDraftMine and (agentsAsk != "" or agentsDraft != "") key = agentsAccount
+    after(1, agentsDropDraft)
   state agentsOptimistic = ""
   state agentsName = ""
   state agentsPrompt = "You are a helpful assistant working inside Seed Hypermedia."
@@ -312,7 +324,16 @@ component App
   state agentsOptimisticAfter = 0
   derive agentsAccount = agentsTestAccount != "" ? agentsTestAccount : currentAccount
   derive agentsOwner = `${agentServer}|${agentsAccount}`
-  derive agentsActive = appSheetAt >= 0 and stack(nav).slice(appSheetAt).filter(e => ["agents", "new-agent", "agent-server", "agent", "session", "providers", "agents-test"].includes(e.name)).length > 0
+  // Agents reads are signed, so they run only while an Agents screen is the visible one: covered by another screen (such
+  // as Identity) they stop, and restart for the identity chosen there when the person comes back.
+  derive agentsActive = appSheetAt >= 0 and ["agents", "new-agent", "agent-server", "agent", "session", "providers", "agents-test"].includes(top(nav).name)
+  // Where a command was sent from (route visit, account, server). Its reply acts (navigates, clears the draft) only
+  // while that is still where the person is, so a late reply never moves a dismissed sheet or another identity.
+  derive agentsHere = `${top(nav).id}|${agentsAccount}|${agentServer}`
+  state agentsSentFrom = ""
+  state agentsSentText = ""
+  state agentsProviderFrom = ""
+  state agentsSettingFrom = ""
   derive agentsAgentId = match stack(nav).filter(e => e.name == "agent").at(-1) { case some(e) => e.params.id, case none => "" }
   derive agentsSessionId = match stack(nav).filter(e => e.name == "session").at(-1) { case some(e) => e.params.id, case none => "" }
   resource agentsData = agentsOverview(agentServer, agentsAccount, agentsAgentId, agentsActive, agentsSessionPages, (agentsActive ? time.epochAtZero + agentsReadTime : 0)) as shape AgentsOverview else empty()
@@ -653,10 +674,15 @@ component App
     let question = readSiteDraft.trim()
     agentsAsk = question
     agentsDraft = question
+    agentsDraftOwner = agentsAccount
     nav = push(back(nav), path("agents"))
   action agentsClearAsk
     agentsAsk = ""
     agentsDraft = ""
+  action agentsDropDraft
+    agentsAsk = ""
+    agentsDraft = ""
+    agentsDraftOwner = agentsAccount
   action readClockStep
     readTick = performanceNow()
   action readRetry
@@ -816,11 +842,16 @@ component App
         activityEmail = activityEmail
   // <<< pkg:activity actions
   // >>> pkg:agents actions
+  // Links inside the Agents sheet. A callback that lands after the sheet was dismissed does nothing, so it can never
+  // push onto the browser underneath.
   action agentsNavigate(url: string)
+    if agentsActive
+      agentsGo(url)
+  action agentsGo(url: string)
     agentsRequestTime = performanceNow()
     agentsReadTime = performanceNow()
     agentsSessionPages = 1
-    agentsDraft = agentsAsk
+    agentsDraft = agentsDraftMine ? agentsAsk : ""
     agentsOptimistic = ""
     agentsChanged = none
     if url.startsWith("hm://")
@@ -868,13 +899,15 @@ component App
   action agentsEditServer(v: string)
     agentsServerDraft = v
   action agentsSaveServer
+    agentsSettingFrom = `${top(nav).id}`
     send agentsSetting = agentsNormalizeServer(agentsServerDraft)
   action agentsAfterSetting
     match agentsSetting
       case some(r)
         if r.error == ""
           agentServer = r.url
-          nav = back(nav)
+          if agentsSettingFrom == `${top(nav).id}`
+            nav = back(nav)
       case none
         agentsServerDraft = agentsServerDraft
   action agentsSetupTest
@@ -905,14 +938,19 @@ component App
   action agentsPickModel(v: string)
     agentsModel = v
   action agentsCreate
+    agentsSentFrom = agentsHere
     send agentsChanged = agentsCommand(agentServer, agentsAccount, "create-agent", "", agentsName, agentsProvider, agentsModel, agentsPrompt, time.epochAtZero + performanceNow())
   action agentsNewSession
+    agentsSentFrom = agentsHere
     send agentsChanged = agentsCommand(agentServer, agentsAccount, "create-session", agentsAgentId, "", "", "", "", time.epochAtZero + performanceNow())
   action agentsEdit(v: string)
     agentsDraft = v
+    agentsDraftOwner = agentsAccount
   action agentsSend
-    if agentsDraft.trim() != "" and not pending(agentsChanged)
+    if agentsDraftMine and agentsDraft.trim() != "" and not pending(agentsChanged)
       agentsAsk = ""
+      agentsSentFrom = agentsHere
+      agentsSentText = agentsDraft.trim()
       agentsOptimistic = agentsDraft.trim()
       agentsOptimisticAfter = agentsThread.rows.length
       send agentsChanged = agentsCommand(agentServer, agentsAccount, "send", agentsSessionId, agentsDraft.trim(), "", "", "", time.epochAtZero + performanceNow())
@@ -929,24 +967,27 @@ component App
     agentsOptimistic = ""
     match agentsChanged
       case some(r)
-        if r.error == ""
+        if r.error == "" and agentsSentFrom == agentsHere
           if r.command == "create-agent"
             nav = replace(nav, path("agent", r.id))
           if r.command == "create-session"
             nav = go(nav, path("session", r.id))
           if r.command == "send"
-            agentsDraft = ""
+            // Only the text that was sent is cleared; a newer draft typed meanwhile stays.
+            if agentsDraftMine and agentsDraft.trim() == agentsSentText
+              agentsDraft = ""
             if r.id != agentsSessionId
               nav = replace(nav, path("session", r.id))
             scrollIntoView("agents-transcript", match agentsThread.rows.at(-1) { case some(m) => m.id, case none => "" }, block="end")
       case none
         agentsOptimistic = ""
   action agentsSaveProvider(type: string, name: string, key: string, url: string)
+    agentsProviderFrom = agentsHere
     send agentsProviderSaved = agentsSaveProvider(agentServer, agentsAccount, type, name, key, url, time.epochAtZero + performanceNow())
   action agentsAfterProvider
     match agentsProviderSaved
       case some(r)
-        if r.error == ""
+        if r.error == "" and agentsProviderFrom == agentsHere
           nav = back(nav)
       case none
         agentsProvider = agentsProvider
@@ -1078,8 +1119,9 @@ component App
   action profileRetry
     refresh profileData
   action profileSave(uid: string, name: string, summary: string)
-    if profileReady and profileData.error == "" and name.trim() != "" and not pending(profileSaved)
-      send profileSaved = profilePublish(server, uid, name, summary, time.epochAtZero + performanceNow(), top(nav).id)
+    // Only the chosen identity signs: with No identity, or another identity chosen, nothing is sent.
+    if profileReady and profileData.error == "" and name.trim() != "" and uid != "" and uid == currentAccount and not pending(profileSaved)
+      send profileSaved = profilePublish(server, uid, currentAccount, name, summary, time.epochAtZero + performanceNow(), top(nav).id)
   action profileAfterSave
     match profileSaved
       case some(r)
@@ -1198,7 +1240,7 @@ component App
               if e.name == "trail-tabs"
                 TrailTabsScreen(eid=`${e.id}`, active=(e.id == top(nav).id), close=back)
               if e.name == "page-details"
-                PageDetailsScreen(eid=`${e.id}`, active=(e.id == top(nav).id), pages=readShownPages, details=readDetails, loading=pending(readDetails), close=back, retry=readDetailsRetry, toggleBookmark=readToggleBookmark, openDir=readDetailsDir, openVersion=readDetailsVersionOpen, ask=readDetailsAsk, search=readDetailsSearch)
+                PageDetailsScreen(eid=`${e.id}`, active=(e.id == top(nav).id), pages=readShownPages, details=readDetails, loading=pending(readDetails), close=back, retry=readDetailsRetry, toggleBookmark=readToggleBookmark, openDir=readDetailsDir, openVersion=readDetailsVersionOpen, ask=readDetailsAsk, search=readDetailsSearch, failed=readShownFailed)
               if e.name == "directory"
                 DirectoryScreen(savedAddress=(searchParam(e, "bookmark") != "" ? searchParam(e, "bookmark") : `hm://${e.params.uid}/:directory`), eid=`${e.id}`, uid=e.params.uid, server=readContextServer, current=readCurrent, active=(e.id == top(nav).id), dir=directory, loading=pending(directory), query=dirQuery, search=readDirSearch, open=readDirOpen, close=readDirClose, retry=readDirRetry, toggleBookmark=readToggleBookmark, savedUrls=readSavedUrls)
               if e.name == "author"
@@ -1231,7 +1273,7 @@ component App
                   follow=agentsNavigate,
                   sheet=(appSheetKey == `${e.id}`),
                   close=browserClose,
-                  ask=agentsAsk,
+                  ask=(agentsDraftMine ? agentsAsk : ""),
                   clearAsk=agentsClearAsk
                 )
               if e.name == "agent"
@@ -1255,7 +1297,7 @@ component App
                   loading=pending(agentsThread),
                   runs=agentsRuns,
                   error=(agentsError != "" ? agentsError : agentsRunError),
-                  draft=agentsDraft,
+                  draft=(agentsDraftMine ? agentsDraft : ""),
                   optimistic=agentsVisibleOptimistic,
                   sending=pending(agentsChanged),
                   edit=agentsEdit,
@@ -1315,10 +1357,10 @@ component App
                     text "Use mock agents"
               // <<< pkg:agents view
               if e.name == "me"
-                MeScreen(eid=`${e.id}`, title="Identity", ids=meIds, profiles=meProfiles, current=currentAccount, server=server, vaultIds=(vaultStatus.connection == "connected" ? vaultStatus.ids : []), sheet=(appSheetKey == `${e.id}`), loading=pending(meIds), failed=failed(meIds), aimed=meAimed, openCreate=meOpenCreate, openImport=meOpenImport, switchTo=meSwitch, askRemove=meAskRemove, remove=meRemove, retry=meRetry, close=browserClose, openAgents=browserAgents, openInbox=browserInbox, openEmail=activitySettings)
+                MeScreen(eid=`${e.id}`, title="Identity", ids=meIds, profiles=meProfiles, current=currentAccount, server=server, vaultIds=(vaultStatus.connection == "connected" ? vaultStatus.ids : []), syncedIds=(vaultStatus.connection == "connected" ? vaultStatus.syncedIds : []), sheet=(appSheetKey == `${e.id}`), loading=pending(meIds), failed=failed(meIds), aimed=meAimed, openCreate=meOpenCreate, openImport=meOpenImport, switchTo=meSwitch, askRemove=meAskRemove, remove=meRemove, retry=meRetry, close=browserClose, openAgents=browserAgents, openInbox=browserInbox, openEmail=activitySettings)
               // >>> pkg:me view
               if e.name == "identity"
-                MeIdentityScreen(eid=`${e.id}`, uid=e.params.uid, ids=meIds, profiles=meProfiles, current=currentAccount, exported=(e.params.uid == meExportFor ? meExportText : ""), exporting=pending(meExported), renameDraft=meRenameDraft, renameError=(pending(meRenamed) ? "" : meRenameError), askRename=meAskRename, editRename=meEditRename, rename=meRename, switchTo=meSwitch, askRemove=meAskRemove, remove=meRemove, askExport=meAskExport, reveal=meReveal, hideExport=meHideExport, copyExport=meCopyExport, shareExport=meShareExport)
+                MeIdentityScreen(eid=`${e.id}`, uid=e.params.uid, ids=meIds, profiles=meProfiles, current=currentAccount, exported=(e.params.uid == meExportFor ? meExportText : ""), exporting=pending(meExported), renameDraft=meRenameDraft, renameError=(pending(meRenamed) ? "" : meRenameError), askRename=meAskRename, editRename=meEditRename, rename=meRename, switchTo=meSwitch, askRemove=meAskRemove, remove=meRemove, askExport=meAskExport, reveal=meReveal, hideExport=meHideExport, copyExport=meCopyExport, shareExport=meShareExport, vaultIds=(vaultStatus.connection == "connected" ? vaultStatus.ids : []))
               if e.name == "create"
                 MeCreateScreen(eid=`${e.id}`, words=meWordList, name=meName, confirmed=meConfirmed, creating=pending(meCreated), error=(pending(meCreated) ? "" : meCreateError), editName=meEditName, confirm=meConfirm, copyWords=meCopyWords, create=meCreate, cancel=back)
               if e.name == "import"
@@ -1338,6 +1380,8 @@ component App
                   saved=(match profileSaved { case some(r) => r.ok and r.account == profileUid and r.server == server and r.visit == top(nav).id, case none => false }),
                   hasKey=(meIds.filter(i => i.accountId == profileUid).length > 0),
                   openImport=meOpenImport,
+                  current=currentAccount,
+                  switchTo=meSwitch,
                   save=profileSave,
                   cancel=profileClose,
                   retry=profileRetry

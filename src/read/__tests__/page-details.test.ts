@@ -50,11 +50,19 @@ test('a pinned version gets its own number and signer; the history strip is newe
   expect(d.pageUrl).toBe(`${server}/hm/${uid}/notes`)
 })
 
-test('a compound version counts its newest head', async () => {
+test('a compound version counts its newest head and names every distinct head signer', async () => {
   transport()
   const d = await loadPageDetails(server, `${uid}/notes`, 'c.d')
   expect(d.number).toBe(4)
-  expect(d.signer).toBe('Grace')
+  // Heads c (Ada) and d (Grace): both signed this version, newest first.
+  expect(d.signer).toBe('Grace, Ada')
+})
+
+test('a view the reader decodes (an encoded App Pages view) gets no pin link', () => {
+  const app = `hm://${uid}/notes`
+  expect(pinAddress(`${app}/:app/pages`, 'b')).toBe('')
+  expect(pinAddress(`${app}/%3Aapp/pages`, 'b')).toBe('')
+  expect(pinAddress(`${app}#blk`, 'b')).toBe(`${app}?v=b#blk`)
 })
 
 test('a failed summary shows no invented counts and says so', async () => {
@@ -72,6 +80,21 @@ test('pinning keeps the block or text range and other qualifiers, and sets only 
   expect(pinAddress(`${doc}#blk`, 'c.d')).toBe(`${doc}?v=c.d#blk`)
   expect(pinAddress(`${doc}?l&panel=comments#blk[0:4]`, 'b')).toBe(`${doc}?v=b&panel=comments#blk[0:4]`)
   expect(pinAddress(doc, 'b')).toBe(`${doc}?v=b`)
+})
+
+test('pinning matches v and l by their decoded keys and keeps every other field as written', () => {
+  const doc = `hm://${uid}/notes`
+  expect(pinAddress(`${doc}?%76=old#blk[3:9]`, 'b')).toBe(`${doc}?v=b#blk[3:9]`)
+  expect(pinAddress(`${doc}?v=old&%6c#blk`, 'b')).toBe(`${doc}?v=b#blk`)
+  expect(pinAddress(`${doc}?p%61nel=comments&%6C`, 'b')).toBe(`${doc}?v=b&p%61nel=comments`)
+})
+
+test('a view has no pinned form, so it gets no pin link', async () => {
+  expect(pinAddress(`hm://${uid}/app/:app/pages`, 'b')).toBe('')
+  transport()
+  const d = await loadPageDetails(server, `${uid}/notes`, 'b', `hm://${uid}/notes/:app/pages`)
+  expect(d.address).toBe(`hm://${uid}/notes/:app/pages`)
+  expect(d.pinUrl).toBe('')
 })
 
 test('the pin link is derived from the exact address the reader opened', async () => {

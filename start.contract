@@ -74,8 +74,9 @@ component StartPage
                   text (unread > 99 ? "99+" : `${unread}`) font="-exact-caption1" font-size="min(-exact-caption1, 11px)" font-weight=700
                     font-variant-numeric="tabular-nums" color="ink.on-brand" testId=startId(active, "start-inbox-count")
         // A field to look at, a button to the touch: Search and go owns the typing.
+        // Named as it reads, so it is not a second "Search or enter address" beside the toolbar's pill (#13).
         button press=search disabled=busy
-          aria-label="Search or enter address"
+          aria-label="Search, paste a link, or ask"
           min-height=48
           display="flex" flex-direction="row" align-items="center" gap=10
           padding="0 14px"
