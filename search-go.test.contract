@@ -257,8 +257,11 @@ test "search: an Ask question written by one identity is not shown to another"
   type "site-url" "what changed in the protocol"
   tap "search-ask"
   clock settle
-  expect text "agents-ask-text" == "“what changed in the protocol”"
+  // With an identity, Ask sends at once and opens the new conversation; a failed send keeps the text in its composer.
+  expect state agentsDrafting == true
   expect state agentsDraft == "what changed in the protocol"
+  back
+  clock settle
   tap "agents-done"
   clock settle
   tap "trail-identity"
