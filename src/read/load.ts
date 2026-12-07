@@ -9,7 +9,7 @@ import {
   type BookmarkSnapshot,
 } from './bookmarks'
 import {CID} from 'multiformats/cid'
-import {parseSeedAddress, planSeedRead, type Fragment, type ReadPlan} from './address'
+import {hmAddressOf, parseSeedAddress, planSeedRead, type Fragment, type ReadPlan} from './address'
 import {api, siteConfig} from './client'
 import {
   addressRouteOfRef,
@@ -61,6 +61,11 @@ export type DocPage = {
   shareUrl: string
   appPages: boolean
   unlistedPages: DocItem[]
+  /**
+   * The hm:// form of the exact address shown, with its version, view, block or range as written, even when it cannot be
+   * bookmarked (an HTTP gateway link). Empty when the read was redirected to another document.
+   */
+  exactUrl: string
 }
 export type DirItem = {
   bookmarkUrl: string
@@ -463,6 +468,7 @@ async function buildPage(server: string, requested: string, link: string | undef
   let version: string | undefined
   let focus: Fragment | null = null
   let appPages = false
+  let exactUrl = ''
   if (link !== undefined) {
     const plan = await resolveAddress(link)
     if (plan.kind !== 'read') {
@@ -478,10 +484,12 @@ async function buildPage(server: string, requested: string, link: string | undef
     server = plan.origin ?? server
     requestedRef = refOf(plan.uid, target.path)
     version = target.version.kind === 'pinned' ? target.version.value : undefined
+    exactUrl = hmAddressOf(plan.uid, plan.address)
   } else {
     const {uid, path} = parseRef(requested)
     requestedRef = requested === '' ? await siteHomeUid(server) : refOf(uid, path)
     if (!requestedRef) throw new Error('This link is not a document.')
+    exactUrl = hmUrl(requestedRef)
   }
   const {ref, doc} = await fetchDocument(server, requestedRef, version, new Set(), appPages || requested.startsWith('bookmark:'))
   const {uid, path} = parseRef(ref)
@@ -495,7 +503,7 @@ async function buildPage(server: string, requested: string, link: string | undef
       icon: mediaUrl(server, doc.metadata?.icon, 'S'), error: '', authors: [], date: '', at: dateMs(doc.updateTime),
       blocks: [], children: listed, dirHref: '', version: typeof doc.version === 'string' ? doc.version : '',
       bookmarkUrl: canonicalBookmarkUrl(link!, {origin: server, uid}) ?? '', shareUrl: link!,
-      appPages: true, unlistedPages: unlisted,
+      appPages: true, unlistedPages: unlisted, exactUrl: ref === requestedRef ? exactUrl : '',
     }
   }
   let content = allContent
@@ -585,6 +593,7 @@ async function buildPage(server: string, requested: string, link: string | undef
     version: typeof doc.version === 'string' ? doc.version : '',
     appPages: false,
     unlistedPages: [],
+    exactUrl: ref === requestedRef ? exactUrl : '',
     shareUrl: link || `${server}/hm/${hmUrl(ref).slice(5)}`,
   }
 }
@@ -615,6 +624,7 @@ function failedPage(server: string, ref: string, link: string | undefined, e: un
     version: '',
     appPages: false,
     unlistedPages: [],
+    exactUrl: '',
     shareUrl: address && address.kind !== 'invalid' ? link ?? '' : '',
   }
 }
