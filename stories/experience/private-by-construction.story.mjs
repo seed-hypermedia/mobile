@@ -2,7 +2,7 @@
 // https://hyper.media/hm/z6MkpVa5nMUR5ZaUEyV1SE48KTNbwTuHRd83RwLgMKc4nGU3/mobile/user-workflows/experience/private-by-construction
 // A fresh install. Identities are created on the device or imported from the fixed test key; nothing is published.
 // The "remote plain HTTP" agent server is a TEST-NET address (192.0.2.1) that nothing answers.
-import {TEST_KEY_2, TEST_WORDS, answerAlert, seeText, tapLive, openAddress} from '../agents/fixture.mjs'
+import {TEST_KEY_2, TEST_WORDS, answerAlert, seeText, tapLive, typeLive, openAddress} from '../agents/fixture.mjs'
 
 export default {
   id: 'US-APP-09',
@@ -71,23 +71,24 @@ export default {
       await t.tap('agents-providers-close')
     })
     await t.step('Bookmarks belong to one identity', async () => {
-      await t.tap('tab-read')
+      await tapLive(t, 'tab-read')
       await tapLive(t, 'trail-tabs')
       await tapLive(t, 'trail-new')
       await openAddress(t, 'https://hyper.media/protocol/documents')
       await t.expectText('doc-title', 'Documents')
       await tapLive(t, 'bookmark-star')
       await seeText(t, 'Remove bookmark')
-      await t.tap('tab-me')
-      await t.tap('me-import')
-      await t.type('me-import-text', TEST_KEY_2)
-      await t.type('me-import-name', 'bob')
-      await t.tap('me-import-save')
+      await tapLive(t, 'tab-me')
+      await t.back()
+      await tapLive(t, 'me-import')
+      await typeLive(t, 'me-import-text', TEST_KEY_2)
+      await typeLive(t, 'me-import-name', 'bob')
+      await tapLive(t, 'me-import-save')
       await t.expectText('me-current-name', 'bob')
-      await t.tap('tab-read')
-      await t.tap('trail-tabs')
-      await t.tap('trail-new')
-      await t.tap('bookmarks-all')
+      await tapLive(t, 'tab-read')
+      await tapLive(t, 'trail-tabs')
+      await tapLive(t, 'trail-new')
+      await tapLive(t, 'bookmarks-all')
       const {nodes} = await t.session.tree()
       t.check(!nodes.some((n) => !n.inactive && n.props.text === 'Documents'), "alice's bookmark shows for bob")
     })
