@@ -295,7 +295,7 @@ component BookmarksScreen
       row role="group"
         aria-label="Filter bookmarks"
         flex-wrap="wrap"
-        column-gap=6
+        column-gap=4
         padding="4px 16px 8px 16px"
         testId=bmId(active, "bookmarks-filter")
         for name in ["All", "Docs", "People", "Comments", "Agents", "Web"] key = name
@@ -309,7 +309,7 @@ component BookmarksScreen
             testId=bmId(active, `bookmarks-filter-${name.toLowerCase()}`)
             text name font="-exact-footnote"
               font-weight=600
-              padding="6px 9px"
+              padding="6px 7px"
               border-radius=16
               background-color=(selectedFilter == name ? "-exact-label" : "-exact-secondary-background")
               color=(selectedFilter == name ? "-exact-background" : "-exact-label")
