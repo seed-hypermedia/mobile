@@ -11,7 +11,7 @@ export class StoryFailure extends Error {}
  * `session` is an Exact agent session and `textOf` Exact's text reader; `clockStart` is the recording's start (ms since
  * epoch); `pace` is the pause after each action, in ms.
  */
-export function driver(session, {textOf, clockStart, pace = 900}) {
+export function driver(session, {textOf, clockStart, pace = 900, snap = null}) {
   const steps = []
   let current = null
 
@@ -22,6 +22,19 @@ export function driver(session, {textOf, clockStart, pace = 900}) {
   }
   async function nodes() {
     return (await session.tree()).nodes
+  }
+  /** Evidence for design review: a screenshot and the visible words at the end of a step. */
+  async function capture(step) {
+    try {
+      if (snap) step.shot = await snap(step.n)
+      const all = await nodes()
+      const words = new Set()
+      for (const node of all) {
+        for (const value of [node.props?.text, node.props?.label, node.props?.['aria-label'], node.props?.value, node.props?.placeholder])
+          if (typeof value === 'string' && value.trim()) words.add(value.trim())
+      }
+      step.texts = [...words].slice(0, 300)
+    } catch {}
   }
   /** Waits up to `ms` for a target to be on screen: a testId, else the one view whose label or text it is. Returns its node or null. */
   async function waitFor(target, ms = 8000) {
@@ -47,8 +60,10 @@ export function driver(session, {textOf, clockStart, pace = 900}) {
         await body()
         await sleep(pace)
         current.ok = true
+        await capture(current)
       } catch (error) {
         current.error = String(error?.message ?? error).slice(0, 500)
+        await capture(current)
         await sleep(1500)
         throw error
       } finally {

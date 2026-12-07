@@ -118,7 +118,18 @@ try {
         chrome: 'platform',
         ...(story.url ? {url: story.url} : {}),
       })
-      const d = driver(session, {textOf, clockStart, pace})
+      const stepDir = join(out, story.id)
+      rmSync(stepDir, {recursive: true, force: true})
+      mkdirSync(stepDir, {recursive: true})
+      // A screenshot of the device at the end of each step, small enough to publish: steps/<ID>/<n>.jpg.
+      const snap = async (n) => {
+        const png = join(stepDir, `${n}.png`), jpg = join(stepDir, `${n}.jpg`)
+        sh('xcrun', ['simctl', 'io', sim, 'screenshot', png])
+        sh('sips', ['-Z', '900', '-s', 'format', 'jpeg', '-s', 'formatOptions', '70', png, '--out', jpg])
+        rmSync(png, {force: true})
+        return `${story.id}/${n}.jpg`
+      }
+      const d = driver(session, {textOf, clockStart, pace, snap})
       steps = d.steps
       await session.clock('settle')
       await story.run(d.t)
@@ -148,7 +159,7 @@ try {
       script: relative(app, file),
       status,
       error,
-      steps: steps.map(({n, caption, ok, error: stepError, start, end, pending}) => ({n, caption, ok, error: stepError, start, end, pending})),
+      steps: steps.map(({n, caption, ok, error: stepError, start, end, pending, shot, texts}) => ({n, caption, ok, error: stepError, start, end, pending, shot, texts})),
       commit,
       date: new Date().toISOString(),
       video: existsSync(mp4) ? `${story.id}.mp4` : null,

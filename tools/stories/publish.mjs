@@ -9,7 +9,7 @@
 //    poster and the video (embedded when small enough to serve, else linked). Signed with SEED_CLI_KEYFILE, which must
 //    be Ion's key: Ion's own edits do not wake Ion's story trigger, so publishing a run does not start story work.
 import {spawnSync} from 'node:child_process'
-import {copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 
@@ -37,7 +37,14 @@ const short = run.commit.slice(0, 7)
 function pages() {
   const dir = mkdtempSync(join(tmpdir(), 'story-videos-'))
   try {
-    for (const r of run.results) for (const f of [r.video, r.poster]) if (f) copyFileSync(join(out, f), join(dir, f))
+    for (const r of run.results) {
+      for (const f of [r.video, r.poster]) if (f) copyFileSync(join(out, f), join(dir, f))
+      // Step screenshots, for design review: <ID>/<n>.jpg.
+      for (const s of r.steps) if (s.shot && existsSync(join(out, s.shot))) {
+        mkdirSync(join(dir, r.id), {recursive: true})
+        copyFileSync(join(out, s.shot), join(dir, s.shot))
+      }
+    }
     copyFileSync(join(out, 'results.json'), join(dir, 'results.json'))
     const passed = run.results.filter((r) => r.status === 'pass').length
     const cards = run.results
