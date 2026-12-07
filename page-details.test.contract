@@ -156,7 +156,8 @@ test "details: a pinned text range keeps its selector in the address and in the 
   type "me-server-input" "http://localhost:4790"
   tap "me-server-connect"
   clock data
-  tap "tab-read"
+  back
+  tap "me-done"
   clock settle
   clock data
   tap "open-site"
@@ -183,7 +184,8 @@ test "details: Pin version replaces an encoded version key and the copied link r
   type "me-server-input" "http://localhost:4790"
   tap "me-server-connect"
   clock data
-  tap "tab-read"
+  back
+  tap "me-done"
   clock settle
   clock data
   tap "open-site"
@@ -217,7 +219,8 @@ test "details: an HTTP gateway link keeps its range in the address and the pinne
   type "me-server-input" "http://localhost:4790"
   tap "me-server-connect"
   clock data
-  tap "tab-read"
+  back
+  tap "me-done"
   clock settle
   clock data
   tap "open-site"
@@ -252,7 +255,8 @@ test "details: App Pages shows its view address and offers no Pin version"
   type "me-server-input" "http://127.0.0.1:4790"
   tap "me-server-connect"
   clock data
-  tap "tab-read"
+  back
+  tap "me-done"
   clock settle
   clock data
   tap "open-site"
