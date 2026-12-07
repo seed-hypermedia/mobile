@@ -283,7 +283,7 @@ component App
   // asked while an identity is on Start too, on the same minute clock.
   derive activityOnStart = currentAccount != "" and trailVisible and trail.kind == ""
   derive startReplies = activityOnStart and activityReady and activityData.available ? activityData.days.map(d => d.rows).flat().filter(r => r.unread).slice(0, 3) : []
-  task activityWake when activityActive or activityOnStart key = `${server}|${currentAccount}`
+  task activityWake when activityActive or activityOnStart key = `${server}|${currentAccount}|${activityActive}`
     after(1, activityAsk)
   task activitySleep when not activityActive and not activityOnStart and activityAskAt > 0
     after(1, activityPark)

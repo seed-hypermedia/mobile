@@ -279,10 +279,12 @@ test "activity: a minute on the inbox signs one request"
   expect tree missing "activity-error"
   tap "activity-done"
   clock settle
+  // Start shows the unread replies and the bell's count, so with an identity it asks too: once on arrival and
+  // once a minute, never more.
   request POST "/activity/time" {"now":1767268920000} as fixture
   clock +60000
   clock data
-  request POST "/activity/posts" {"max":0} as fixture
+  request POST "/activity/posts" {"min":1,"max":2,"reset":true} as fixture
   tap "start-inbox"
   clock data
   clock settle
