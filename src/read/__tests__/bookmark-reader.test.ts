@@ -197,7 +197,10 @@ test('acknowledging a fixed block checkpoints the latest summary without changin
     await f.write(server, 'alice', 'ack', address, 'Archived', old, 1, 1000, '', '', '')
     expect((await f.shelf('alice')).seen).toEqual([{url: address, version: 'head-2', comments: 4, changeTime: 3000}])
     expect((await f.shelf('')).seen).toEqual([])
-    for (const [request] of fetch.mock.calls) expect(new URL(String(request)).searchParams.get('id')).toBe(url)
+    // Every document lookup asks for the latest page, never the fixed address. The site's own name and icon
+    // (its home document's metadata, or its account) are the only other requests.
+    const documentCalls = fetch.mock.calls.filter(([r]) => !/\/(ResourceMetadata|Account)\b/.test(new URL(String(r)).pathname))
+    for (const [request] of documentCalls) expect(new URL(String(request)).searchParams.get('id')).toBe(url)
   } finally {
     fetch.mockRestore()
   }
@@ -253,4 +256,23 @@ test('retry after a failed atomic write saves exactly one bookmark', async () =>
   expect((await f.shelf('')).saved).toEqual([])
   await save()
   expect((await f.shelf('')).saved).toEqual([url])
+})
+
+test('a Seed bookmark shows its site name and icon once the shelf check looks them up, and its short id before', async () => {
+  const f = fixture()
+  const site = 'https://site-mark-fixture.test'
+  const shelf = await f.shelf('')
+  expect(shelf.items[0]).toMatchObject({origin: 'z6Mkfz…AsmB', site: '', icon: ''})
+  const fetch = spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+    String(input).includes('ResourceMetadata')
+      ? Response.json({json: {metadata: {name: 'Hypermedia', icon: 'ipfs://bafyicon'}}})
+      : Response.json({json: {type: 'not-found'}}),
+  )
+  try {
+    const counted = await f.counts(site, '', shelf.eligible, shelf.seen, 1, shelf.items)
+    expect(counted.items[0]).toMatchObject({origin: 'Hypermedia', site: 'Hypermedia'})
+    expect(counted.items[0]!.icon).toContain('bafyicon')
+  } finally {
+    fetch.mockRestore()
+  }
 })

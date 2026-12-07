@@ -9,7 +9,8 @@ import {
   type BookmarkSnapshot,
 } from './bookmarks'
 import type {Sources, Storage, Result} from '../../app.contract.d.ts'
-import {nativeViewHref, shortId} from './ids'
+import {hmUrl, mediaUrl, nativeViewHref, shortId} from './ids'
+import {api} from './client'
 import {threadHref} from '../discuss/logic'
 import {loadBookmarkChanges, person} from './load'
 import {readBookmarkChanges} from './sources'
@@ -42,6 +43,28 @@ export function bookmarkShelf(owner: string, saved: Bookmark[], hidden: string[]
   }
 }
 
+type SiteMark = {name: string; icon: string}
+const siteMarks = new Map<string, SiteMark>()
+
+/** A Seed space's mark: its home document's name and icon (a site's), else its account profile's. Null when unnamed. */
+async function siteMark(server: string, uid: string): Promise<SiteMark | null> {
+  const key = `${server}|${uid}`
+  const hit = siteMarks.get(key)
+  if (hit) return hit
+  const home = await api(server, 'ResourceMetadata', {id: hmUrl(uid)}).catch(() => null)
+  let name = String(home?.metadata?.name ?? '').trim()
+  let icon = mediaUrl(server, home?.metadata?.icon, 'S')
+  if (!name || !icon) {
+    const profile = await person(server, uid).catch(() => null)
+    if (!name && profile && profile.name !== profile.shortId) name = profile.name
+    if (!icon && profile) icon = profile.avatar
+  }
+  if (!name) return null
+  const mark = {name, icon}
+  siteMarks.set(key, mark)
+  return mark
+}
+
 async function bookmarkCounts(
   server: string,
   owner: string,
@@ -52,11 +75,11 @@ async function bookmarkCounts(
 ) {
   // The site's name and icon draw each Seed bookmark's mark and replace the account id in its detail line.
   const uids = [...new Set(rows.filter((r) => r.url.startsWith('hm://')).map((r) => new URL(r.url).host))]
-  const [results, people] = await Promise.all([
+  const [results, marks] = await Promise.all([
     readBookmarkChanges([server, items, epoch]),
-    Promise.all(uids.map((uid) => person(server, uid).catch(() => null))),
+    Promise.all(uids.map((uid) => siteMark(server, uid).catch(() => null))),
   ])
-  const sites = new Map(people.flatMap((p) => (p && p.name !== p.shortId ? [[p.uid, p] as const] : [])))
+  const sites = new Map(uids.flatMap((uid, i) => (marks[i] ? [[uid, marks[i]!] as const] : [])))
   const baseline = new Map(seen.map((s) => [s.url, s]))
   const checks = new Map(results.map((r) => [r.url, r]))
   return {
@@ -65,7 +88,7 @@ async function bookmarkCounts(
     epoch,
     items: rows.map((row) => {
       const site = row.url.startsWith('hm://') ? sites.get(new URL(row.url).host) : undefined
-      const item = site ? {...row, origin: site.name, site: site.name, icon: site.avatar} : row
+      const item = site ? {...row, origin: site.name, site: site.name, icon: site.icon} : row
       const s = baseline.get(item.url),
         r = checks.get(item.url)
       const count = bookmarkCount(item, s, r)
