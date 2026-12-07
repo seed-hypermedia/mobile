@@ -86,7 +86,9 @@ async function bookmarkCounts(
     server,
     owner,
     epoch,
-    checked: results.filter((r) => r.ok).length,
+    // Only a bookmark that was actually compared counts: a successful check AND a baseline to compare it with. One
+    // saved while offline has no baseline (until it is opened and acknowledged), so it never makes "Nothing new" true.
+    checked: results.filter((r) => r.ok && baseline.has(r.url)).length,
     items: rows.map((row) => {
       const site = row.url.startsWith('hm://') ? sites.get(new URL(row.url).host) : undefined
       const item = site ? {...row, origin: site.name, site: site.name, icon: site.icon} : row

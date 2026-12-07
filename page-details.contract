@@ -1,5 +1,5 @@
 use TrailView, trailHost from "./trail-browser.contract"
-use DocPage from "./read.contract"
+use DocPage, Interactions from "./read.contract"
 // pkg:read — Page details (Seed Browser direction, step 3): the sheet behind the address pill. It answers "what
 // exactly am I looking at". A Seed page shows its signer, exact address, version, citations, comments and recent
 // history; a web page shows its origin, its connection and "not signed", and nothing it cannot prove.
@@ -19,8 +19,6 @@ shape PageDetails
   signerUid: string
   number: number
   versions: number
-  citations: number
-  comments: number
   history: PageVersion[]
   address: string
   pinUrl: string
@@ -56,6 +54,13 @@ component PageDetailsScreen
     search: action
     // The visible Seed page failed to load: nothing about it is proven, so the sheet says so, as the pill does.
     failed: bool
+    // A web page: what its frame settled on ("loading", "loaded", "failed") and the URL it committed (empty unless
+    // loaded). The requested address (trail.url) is shown as requested, never described as a connection.
+    webCommitted: string
+    webState: string
+    // The reader's interactions answer for this page (empty ref until it arrives).
+    counts: Interactions
+    countsLoading: bool
   inject
     trail: TrailView
     readSavedUrls: string[]
@@ -65,8 +70,9 @@ component PageDetailsScreen
   derive kind = trail.kind
   derive page = match first(pages) { case some(d) => d, case none => DocPage(publicationKind="", ref="", server="", uid="", path="", title="", summary="", icon="", error="", authors=[], date="", at=0, blocks=[], children=[], dirHref="", bookmarkUrl="", exactUrl="", version="", shareUrl="", appPages=false, unlistedPages=[], siteName="", siteIcon="") }
   derive url = trail.url
-  derive title = kind == "web" ? (trail.title != "" ? trail.title : trailHost(url)) : (page.title != "" ? page.title : "Document")
-  derive host = trailHost(kind == "web" ? url : trail.server)
+  derive webLoaded = kind == "web" and webState == "loaded" and webCommitted != ""
+  derive title = kind == "web" ? (webLoaded and trail.title != "" ? trail.title : trailHost(webLoaded ? webCommitted : url)) : (page.title != "" ? page.title : "Document")
+  derive host = trailHost(kind == "web" ? (webLoaded ? webCommitted : url) : trail.server)
   derive version = page.version
   derive uid = page.uid
   derive path = page.path
@@ -75,23 +81,27 @@ component PageDetailsScreen
   // A page that failed to load has no id: its address is the one the reader asked for, not an empty "hm://".
   // App Pages opens only at latest, so its view address is shown without a version.
   derive heldAddress = page.exactUrl != "" ? page.exactUrl : pdAddress(uid, path, "")
+  derive countsReady = counts.ref != "" and counts.ref == details.ref
   derive ready = details.ref != "" and details.version == version and version != "" and details.address == page.exactUrl
   // Once loaded, the version mode decides (src/read/page-details.ts shownAddress): a pinned address as written, one that
   // follows latest (`v` with `l`, or no `v`) with the loaded version.
   derive address = uid == "" ? trail.url : (page.appPages ? heldAddress : (ready and details.shown != "" ? details.shown : pdPinned(heldAddress, version)))
-  derive https = url.toLowerCase().startsWith("https://")
-  derive bookmarkUrl = kind == "web" ? (https ? url : "") : page.bookmarkUrl
+  derive https = webLoaded and webCommitted.toLowerCase().startsWith("https://")
+  derive bookmarkUrl = kind == "web" ? (https ? webCommitted : "") : page.bookmarkUrl
+  // Share needs a loaded page: a web page's committed URL, a Seed page's share link.
+  derive canShare = kind == "web" ? webLoaded : (not failed and uid != "" and shareUrl != "")
   derive saved = bookmarkUrl != "" and readSavedUrls.includes(bookmarkUrl)
   derive canBookmark = readShelfReady and bookmarkUrl != ""
   action bookmark
     if kind == "web"
       toggleBookmark(bookmarkUrl, title, "", 0, 0)
     else
-      toggleBookmark(bookmarkUrl, title, version, (ready and details.comments >= 0 ? details.comments : -1), page.at)
+      toggleBookmark(bookmarkUrl, title, version, (ready and countsReady and counts.comments >= 0 ? counts.comments : -1), page.at)
   action sharePage
     if kind == "web"
-      share(url=url)
-    else
+      if webLoaded
+        share(url=webCommitted)
+    else if canShare
       if shareUrl.toLowerCase().startsWith("https://") or shareUrl.toLowerCase().startsWith("http://")
         share(title=title, url=shareUrl)
       else
@@ -120,8 +130,8 @@ component PageDetailsScreen
                 font-weight=600
                 testId=pdTid(active, "details-title")
               if kind == "web"
-                text "Web page · not signed" font="-exact-footnote"
-                  color="web"
+                text (webLoaded ? "Web page · not signed" : (webState == "failed" ? "Web page · couldn’t load" : "Web page · loading")) font="-exact-footnote"
+                  color=(webLoaded ? "web" : "-exact-secondary-label")
                   testId=pdTid(active, "details-proof")
               else
                 text (failed ? `Couldn’t load · ${host}` : (uid == "" ? `Loading · ${host}` : (ready and details.number > 0 ? `Signed · ${host} · v${details.number}` : `Signed · ${host}`))) font="-exact-footnote"
@@ -129,13 +139,23 @@ component PageDetailsScreen
                   testId=pdTid(active, "details-proof")
         if kind == "web"
           section
-            row justify-content="space-between" gap=12
-              text "Origin"
-              text host color="-exact-secondary-label" testId=pdTid(active, "details-origin")
-            row justify-content="space-between" gap=12
-              text "Connection"
-              text (https ? "Encrypted (HTTPS)" : "Not encrypted (HTTP)") color="-exact-secondary-label"
-                testId=pdTid(active, "details-connection")
+            if webLoaded
+              row justify-content="space-between" gap=12
+                text "Origin"
+                text host color="-exact-secondary-label" testId=pdTid(active, "details-origin")
+              row justify-content="space-between" gap=12
+                text "Connection"
+                text (https ? "Encrypted (HTTPS)" : "Not encrypted (HTTP)") color="-exact-secondary-label"
+                  testId=pdTid(active, "details-connection")
+            else
+              column gap=2
+                text (webState == "failed" ? "Requested address · not loaded" : "Requested address · loading")
+                text url font="-exact-footnote" overflow-wrap="anywhere" user-select="text" color="-exact-secondary-label"
+                  testId=pdTid(active, "details-requested")
+              row justify-content="space-between" gap=12
+                text "Connection"
+                text (webState == "failed" ? "None: the page didn’t load" : "Not connected yet") color="-exact-secondary-label"
+                  testId=pdTid(active, "details-connection")
             row justify-content="space-between" gap=12
               text "Signer"
               text "Not signed" color="web" testId=pdTid(active, "details-unsigned")
@@ -165,11 +185,11 @@ component PageDetailsScreen
                   testId=pdTid(active, "details-version")
               row justify-content="space-between" gap=12
                 text "Cited by"
-                text (ready and details.citations >= 0 ? pdPlural(details.citations, "page", "pages") : (loading ? "Loading…" : "Unknown")) font-variant-numeric="tabular-nums"
+                text (countsReady and counts.citations >= 0 ? pdPlural(counts.citations, "page", "pages") : (countsLoading ? "Loading…" : "Unknown")) font-variant-numeric="tabular-nums"
                   testId=pdTid(active, "details-citations")
               row justify-content="space-between" gap=12
                 text "Comments"
-                text (ready and details.comments >= 0 ? `${details.comments}` : (loading ? "Loading…" : "Unknown")) font-variant-numeric="tabular-nums"
+                text (countsReady and counts.comments >= 0 ? `${counts.comments}` : (countsLoading ? "Loading…" : "Unknown")) font-variant-numeric="tabular-nums"
                   testId=pdTid(active, "details-comments")
               if details.error != "" and not loading
                 text details.error role="alert" testId=pdTid(active, "details-error")
@@ -214,7 +234,7 @@ component PageDetailsScreen
               row align-items="center" gap=10
                 image "symbol:copy" aria-hidden=true
                 text (copied ? "Link to this version copied" : "Pin version")
-          button press=sharePage min-height=44 testId=pdTid(active, "details-share")
+          button press=sharePage disabled=(not canShare) min-height=44 testId=pdTid(active, "details-share")
             row align-items="center" gap=10
               image "symbol:share" aria-hidden=true
               text "Share"
