@@ -279,11 +279,15 @@ component App
   derive activitySaveError = match activityChanged { case some(r) => (r.page.account == currentAccount and r.page.server == server ? r.error : ""), case none => "" }
   task activityVerification when activityActive and activityReady and (activityData.emailState == "pending" or activityData.emailState == "expired")
     every(3000, activityPoll)
-  task activityWake when activityActive key = `${server}|${currentAccount}`
+  // Start shows the unread replies and mentions and the bell's count (seed-browser.md, Start), so the Inbox is
+  // asked while an identity is on Start too, on the same minute clock.
+  derive activityOnStart = currentAccount != "" and trailVisible and trail.kind == ""
+  derive startReplies = activityOnStart and activityReady and activityData.available ? activityData.days.map(d => d.rows).flat().filter(r => r.unread).slice(0, 3) : []
+  task activityWake when activityActive or activityOnStart key = `${server}|${currentAccount}`
     after(1, activityAsk)
-  task activitySleep when not activityActive and activityAskAt > 0
+  task activitySleep when not activityActive and not activityOnStart and activityAskAt > 0
     after(1, activityPark)
-  task activityClock when activityActive
+  task activityClock when activityActive or activityOnStart
     every(60000, activityAsk)
   // <<< pkg:activity decl
   // >>> pkg:agents decl
@@ -1176,7 +1180,7 @@ component App
                 for surface in [(trail.kind == "web" ? trail.frameId : trail.token)] key=surface
                   if trail.kind == ""
                     column navigationKey=`${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
-                      StartPage(eid=`${e.id}`, active=(e.id == top(nav).id), name=discussAccountName, now=(time.epochAtZero + readTick), utc=time.utcOffset, busy=trailBusy, items=readShelfItems, changed=readChangedItems, checked=readChangesChecked, tabs=trail.tabs, selected=trail.selected, openIdentity=browserOpen("me"), openInbox=browserOpen("activity"), search=readShowOpenSite, open=readOpenBookmark, remove=readRemoveBookmark, all=readAllBookmarks, step=trailStep, showTabs=trailShowTabs)
+                      StartPage(eid=`${e.id}`, active=(e.id == top(nav).id), name=discussAccountName, now=(time.epochAtZero + readTick), utc=time.utcOffset, busy=trailBusy, items=readShelfItems, changed=readChangedItems, checked=readChangesChecked, replies=startReplies, unread=(activityOnStart and activityReady ? activityData.unread : 0), openReply=activityOpenRow, tabs=trail.tabs, selected=trail.selected, openIdentity=browserOpen("me"), openInbox=browserOpen("activity"), search=readShowOpenSite, open=readOpenBookmark, remove=readRemoveBookmark, all=readAllBookmarks, step=trailStep, showTabs=trailShowTabs)
                       // Start has nothing to share: the toolbar shows Share disabled, so its action never runs.
                       TrailBar(active=(e.id == top(nav).id), canShare=false, share=readShowOpenSite, bookmarkSaved=false, canBookmark=false, bookmarkReason="Start has nothing to bookmark.", bookmark=readShowOpenSite, bookmarkId="trail-bookmark", mark="", site="", status="")
                   if trail.kind == "seed"

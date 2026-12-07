@@ -289,3 +289,38 @@ test "activity: a minute on the inbox signs one request"
   request POST "/activity/posts" {"min":1,"max":1} as fixture
   expect tree missing "activity-error"
   expect text "activity-unread-count" == "2 unread"
+
+test "activity: Start shows the unread replies and mentions and the bell's count, and a row opens its page"
+  fail fetch "https://hyper.media/hm/api/notify"
+  epoch "2026-01-01T12:00:00Z"
+  request POST "/activity/reset" {"now":1767268800000} as fixture
+  expect tree missing "start-inbox-count"
+  tap "trail-identity"
+  clock settle
+  tap "me-server"
+  clock settle
+  type "me-server-input" "http://127.0.0.1:4790"
+  tap "me-server-connect"
+  clock data
+  back
+  clock settle
+  tap "me-import"
+  clock settle
+  type "me-import-text" "{\"keyB64\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\"}"
+  clock data
+  tap "me-import-save"
+  clock data
+  clock settle
+  tap "me-done"
+  clock data
+  clock settle
+  expect text "start-inbox-count" == "2"
+  expect tree has "start-changes"
+  expect tree has "start-reply-0"
+  expect tree has "start-reply-1"
+  expect tree missing "start-reply-2"
+  tap "start-reply-0"
+  clock data
+  clock settle
+  expect state nav.tab == "read"
+  expect text "doc-title" == "Hypermedia"
