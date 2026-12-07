@@ -9,9 +9,9 @@ import {
   type BookmarkSnapshot,
 } from './bookmarks'
 import type {Sources, Storage, Result} from '../../app.contract.d.ts'
-import {nativeViewHref} from './ids'
+import {nativeViewHref, shortId} from './ids'
 import {threadHref} from '../discuss/logic'
-import {loadBookmarkChanges} from './load'
+import {loadBookmarkChanges, person} from './load'
 import {readBookmarkChanges} from './sources'
 
 export function bookmarkShelf(owner: string, saved: Bookmark[], hidden: string[]) {
@@ -28,7 +28,10 @@ export function bookmarkShelf(owner: string, saved: Bookmark[], hidden: string[]
           url: item.url,
           title: item.title ?? '',
           kind: bookmarkKind(item),
-          origin: new URL(item.url).host,
+          // A Seed address names an account, not a place: show its short id until the site's name arrives.
+          origin: item.url.startsWith('hm://') ? shortId(new URL(item.url).host) : new URL(item.url).host,
+          site: '',
+          icon: '',
           example: !savedUrls.has(item.url),
           count: 0,
           countLabel: '',
@@ -47,14 +50,22 @@ async function bookmarkCounts(
   epoch: number,
   rows: Result<'readBookmarkShelf'>['items'],
 ) {
-  const results = await readBookmarkChanges([server, items, epoch])
+  // The site's name and icon draw each Seed bookmark's mark and replace the account id in its detail line.
+  const uids = [...new Set(rows.filter((r) => r.url.startsWith('hm://')).map((r) => new URL(r.url).host))]
+  const [results, people] = await Promise.all([
+    readBookmarkChanges([server, items, epoch]),
+    Promise.all(uids.map((uid) => person(server, uid).catch(() => null))),
+  ])
+  const sites = new Map(people.flatMap((p) => (p && p.name !== p.shortId ? [[p.uid, p] as const] : [])))
   const baseline = new Map(seen.map((s) => [s.url, s]))
   const checks = new Map(results.map((r) => [r.url, r]))
   return {
     server,
     owner,
     epoch,
-    items: rows.map((item) => {
+    items: rows.map((row) => {
+      const site = row.url.startsWith('hm://') ? sites.get(new URL(row.url).host) : undefined
+      const item = site ? {...row, origin: site.name, site: site.name, icon: site.avatar} : row
       const s = baseline.get(item.url),
         r = checks.get(item.url)
       const count = bookmarkCount(item, s, r)
