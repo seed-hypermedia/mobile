@@ -29,6 +29,7 @@ export default {
 
 - One `t.step(caption, body)` per step of the walkthrough, in order, with a caption a person understands in the video
   (it is burned into the recording). Assert what the story says the person sees: `t.see`, `t.gone`, `t.expectText`.
+- Targets are a testId, else the one view whose label or text it is. The app runs at the real current time.
 - `t.tap`, `t.type`, `t.back` act like a person, at a pace a viewer can follow. `t.session` is the Exact agent session
   for anything else (`prefer`, `answer`, `tree`).
 - Steps the app on `main` does not have yet are `t.pending(caption)`: shown as not built, never failing. The pull

@@ -23,13 +23,13 @@ export function driver(session, {textOf, clockStart, pace = 900}) {
   async function nodes() {
     return (await session.tree()).nodes
   }
-  /** Waits up to `ms` for a target (testId, label or text) to be on screen; returns its node or null. */
+  /** Waits up to `ms` for a target to be on screen: a testId, else the one view whose label or text it is. Returns its node or null. */
   async function waitFor(target, ms = 8000) {
     const deadline = Date.now() + ms
     do {
       await settle()
       const all = await nodes()
-      const node = await session.find(target, false, false, all)
+      const node = await session.find(target, false, true, all)
       if (node) return {node, all}
       await sleep(250)
     } while (Date.now() < deadline)
@@ -90,7 +90,7 @@ export function driver(session, {textOf, clockStart, pace = 900}) {
     /** Asserts a target is not on screen. */
     async gone(target) {
       await settle()
-      if (await session.find(target, false, false, await nodes())) throw new StoryFailure(`expected "${target}" gone`)
+      if (await session.find(target, false, true, await nodes())) throw new StoryFailure(`expected "${target}" gone`)
     },
     /** The text of a target, after waiting for it. */
     async text(target) {

@@ -40,7 +40,14 @@ if (!args.includes('--no-build')) {
   sh('bun', ['exact.mjs', 'ios', '--sim', sim], {cwd: app, stdio: ['ignore', 'ignore', 'pipe']})
 }
 
-// The fixture server: mock activity, vault and agents, and a read-only proxy to hyper.media (tools/test-server).
+// The fixture server: mock activity, vault and agents, and a read-only proxy to hyper.media (tools/test-server). Its
+// ports are shared with every Exact test on this machine: wait (up to 20 minutes) until another run lets them go.
+const portBusy = (port) => spawnSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN'], {encoding: 'utf8'}).stdout.trim() !== ''
+for (let waited = 0; [4790, 3058].some(portBusy); waited += 10) {
+  if (waited >= 1200) throw new Error('ports 4790/3058 stayed busy for 20 minutes (another Exact test run holds them)')
+  if (waited % 60 === 0) console.log('waiting for ports 4790/3058 to be free')
+  await new Promise((r) => setTimeout(r, 10_000))
+}
 const fixtures = spawn('bun', ['tools/test-server/index.ts'], {cwd: app, stdio: 'ignore'})
 await new Promise((r) => setTimeout(r, 1500))
 
@@ -105,7 +112,8 @@ try {
         host: 'ios',
         app,
         storage: `story-${story.id}`,
-        env: {EXACT_AGENT_STORAGE_FRESH: '1', ...(story.env ?? {})},
+        // The real time: signed requests (agents, notify) check timestamps, and "Today" should mean today.
+        env: {EXACT_AGENT_STORAGE_FRESH: '1', EXACT_AGENT_EPOCH: 'now', ...(story.env ?? {})},
         timing: 'platform',
         chrome: 'platform',
         ...(story.url ? {url: story.url} : {}),
