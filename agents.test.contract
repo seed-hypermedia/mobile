@@ -354,3 +354,56 @@ test "Agents stops its signed reads while another screen covers it" on web
   back
   clock settle
   expect state agentsActive == true
+
+test "ask: Search and go sends the typed question to an agent and opens its conversation"
+  request POST "/dev/reset" { }
+  tap "agents-test-key"
+  clock until state agentsData.health == "Online" within 15000
+  clock settle
+  tap "agents-done"
+  clock settle
+  tap "trail-address"
+  clock settle
+  type "site-url" "What changed this week"
+  tap "search-ask"
+  clock settle
+  expect tree missing "search-title"
+  expect tree has "agents-composer"
+  clock until state agentsThread.status == "idle" within 15000
+  clock settle
+  expect state agentsDrafting == false
+  expect state agentsDraft == ""
+  expect text "agents-signer-name" == "Signed as Test identity"
+  expect tree missing "agents-about"
+  expect tree has "agents-transcript"
+
+test "ask: Page details starts a conversation about the page, and the first message carries it"
+  request POST "/dev/reset" { }
+  tap "agents-test-key"
+  clock until state agentsData.health == "Online" within 15000
+  clock settle
+  tap "agents-done"
+  clock data
+  clock settle
+  tap "open-site"
+  clock settle
+  type "site-url" "https://hyper.media/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
+  tap "site-url-open"
+  clock data
+  clock settle
+  clock data
+  tap "trail-address"
+  clock settle
+  tap "details-ask"
+  clock settle
+  expect text "agents-chat-title" == "New conversation"
+  expect text "agents-about-title" == "About Documents"
+  expect state agentsAbout == "Documents"
+  type "agents-composer" "Summarize this"
+  tap "agents-send"
+  clock until state agentsThread.status == "idle" within 15000
+  clock settle
+  expect state agentsDrafting == false
+  expect tree missing "agents-about"
+  expect state agentsThread.rows.0 .text == "Summarize this"
+  expect state agentsThread.rows.1 .title == "Message context"

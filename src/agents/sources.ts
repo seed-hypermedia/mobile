@@ -494,6 +494,57 @@ export const sources: Partial<Sources> = {
       return {id, command, error: message(error)}
     }
   },
+  /**
+   * Ask: sends a question to an agent with the page the person is looking at as context, starting a
+   * conversation first when `sessionId` is empty (the agent is `agentId`, or the most recently
+   * updated one). Context travels as a `context` part, as desktop's assistant attaches its window.
+   * A failed send after the conversation was created still returns that conversation's id.
+   */
+  agentsAskSend: async ([base, account, sessionId, agentId, text, context, now], store) => {
+    let id = sessionId
+    try {
+      if (!text.trim()) throw new Error('Write a message first.')
+      if (!id) {
+        const list = await request(store, base, account, {_: 'ListAgents'}, now)
+        const agents: Wire[] = [...(list.agents ?? [])]
+        const agent =
+          agents.find((a) => a.id === agentId) ??
+          agents.sort((a, b) => Number(b.updatedAt ?? 0) - Number(a.updatedAt ?? 0))[0]
+        if (!agent) throw new Error('You have no agents yet. Create one in Agents to ask it.')
+        const created = await request(
+          store,
+          base,
+          account,
+          {_: 'CreateSession', agentId: agent.id, clientRequestId: nonce()},
+          now,
+          'command',
+        )
+        id = String(created.sessionId ?? '')
+        if (!id) throw new Error('The agent server did not start a conversation.')
+      }
+      const clientMessageId = nonce()
+      const lines = context ? context.split('\n') : []
+      const reply = await request(
+        store,
+        base,
+        account,
+        {
+          _: 'MessageSession',
+          sessionId: id,
+          clientMessageId,
+          content: [
+            ...(lines.length ? [{type: 'context', lines}] : []),
+            {type: 'text', text: text.trim(), clientMessageId},
+          ],
+        },
+        now,
+        'command',
+      )
+      return {id: reply.continuedToSessionId || reply.sessionId || id, command: 'send', error: ''}
+    } catch (error) {
+      return {id, command: 'send', error: message(error)}
+    }
+  },
   agentsSaveProvider: async ([base, account, type, name, apiKey, baseUrl, now], store) => {
     try {
       if (!isModelProviderType(type)) throw new Error('Choose a supported provider type.')

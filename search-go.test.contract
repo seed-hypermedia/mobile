@@ -91,7 +91,7 @@ test "search: bookmarks that match come first, and Enter opens the first one"
   expect state trail.kind == "seed"
   expect state trail.url == "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/agent/guide"
 
-test "search: Ask opens Agents with the question kept for the composer"
+test "search: with no identity, Ask opens Agents with the question kept for the composer"
   clock data
   clock settle
   tap "trail-address"

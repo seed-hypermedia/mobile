@@ -3,6 +3,16 @@ use Avatar from "./ui.contract"
 use Badge, EmptyState from "exact:content"
 
 atom agentDocument link="hm:" color="brand"
+// Web links in a conversation open in the browser's tab (a Web page), not outside the app.
+atom agentWeb link="https:" role="link" color="web"
+
+// The spark mark: agents are never drawn as a person's initial disc (seed-browser.md, "Agents have the spark mark").
+component AgentMark
+  props
+    size: number
+  view
+    row width=size height=size border-radius="30%" background-color="brand.fill" align-items="center" justify-content="center" aria-hidden=true
+      image "symbol:sparkles" color="ink.on-brand" width=(size * 0.55) height=(size * 0.55) aria-label=""
 
 shape AgentListRow
   id: string
@@ -232,7 +242,7 @@ component AgentsScreen
                 text "Your agents"
               for a in data.agents key = a.id
                 button press=follow(`/agents/${a.id}`) testId=`agent-${a.id}`
-                  Avatar(name=a.name, url="", size=28)
+                  AgentMark(size=28)
                   column flex=1 min-width=0 gap=4
                     text a.name font="-exact-headline"
                     text `${a.model} · ${a.provider}` font="-exact-footnote"
@@ -508,6 +518,11 @@ component AgentSessionScreen
     cancel: action
     signal: action
     follow: action
+    // The identity that signs what this composer sends (desktop names it too).
+    signer: string
+    // The page a new conversation is about ("" when none), attached as context to the first message.
+    about: string
+    clearAbout: action
   state composerFocused = false
   action focusComposer
     composerFocused = true
@@ -578,7 +593,7 @@ component AgentSessionScreen
                         column padding=16 gap=4
                           text m.title font="-exact-footnote" color="-exact-secondary-label"
                           text m.text markup="markdown"
-                            atoms="agentDocument"
+                            atoms="agentDocument agentWeb"
                             atompress=openDocument
                             font="-exact-subheadline"
                           if m.url != ""
@@ -586,7 +601,7 @@ component AgentSessionScreen
                               text "Earlier conversation"
                       else if m.kind == "system"
                         text m.text markup="markdown"
-                          atoms="agentDocument"
+                          atoms="agentDocument agentWeb"
                           atompress=openDocument
                           padding=16
                           font="-exact-footnote"
@@ -600,7 +615,7 @@ component AgentSessionScreen
                       else
                         row justify-content=(m.mine ? "flex-end" : "flex-start") padding="4px 16px"
                           text m.text markup="markdown"
-                            atoms="agentDocument"
+                            atoms="agentDocument agentWeb"
                             atompress=openDocument
                             padding="8px 12px"
                             border-radius=18
@@ -620,6 +635,18 @@ component AgentSessionScreen
             text "Driven by a parent conversation. Open it to intervene." font="-exact-footnote"
         else
           column flex-shrink=0 background-color="-exact-background" testId="agents-composer-bar"
+            if about != ""
+              row margin="6px 12px 0" gap=8 align-items="center" testId="agents-about"
+                row flex=1 min-width=0 gap=6 align-items="center"
+                  padding="4px 10px"
+                  border-radius=12
+                  background-color="brand.subtle"
+                  image "symbol:document" color="brand" width=14 height=14 aria-label=""
+                  text `About ${about}` flex=1 min-width=0 font="-exact-footnote" color="-exact-label"
+                    overflow-wrap="break-word"
+                    testId="agents-about-title"
+                button press=clearAbout aria-label="Remove page" min-width=44 min-height=44 testId="agents-about-clear"
+                  image "symbol:close" color="-exact-secondary-label"
             row align-items="flex-end"
               margin="6px 12px"
               padding="0 4px 0 12px"
@@ -652,6 +679,11 @@ component AgentSessionScreen
                 aria-label="Send"
                 testId="agents-send"
                 image "symbol:send"
+            if signer != ""
+              row margin="0 16px 6px" gap=6 align-items="center" testId="agents-signer"
+                Avatar(name=signer, url="", size=16)
+                text `Signed as ${signer}` font="-exact-caption1" color="-exact-secondary-label"
+                  testId="agents-signer-name"
 
 component AgentCreateScreen
   props
