@@ -357,7 +357,7 @@ test "Agents stops its signed reads while another screen covers it" on web
 
 test "ask: Search and go sends the typed question to an agent and opens its conversation"
   request POST "/dev/reset" { }
-  tap "agents-test-key"
+  tap "agents-test-key-browser"
   clock until state agentsData.health == "Online" within 15000
   clock settle
   tap "agents-done"
@@ -379,7 +379,7 @@ test "ask: Search and go sends the typed question to an agent and opens its conv
 
 test "ask: Page details starts a conversation about the page, and the first message carries it"
   request POST "/dev/reset" { }
-  tap "agents-test-key"
+  tap "agents-test-key-browser"
   clock until state agentsData.health == "Online" within 15000
   clock settle
   tap "agents-done"

@@ -294,6 +294,7 @@ component App
   // >>> pkg:agents decl
   state agentServer = "https://agentic.seed.hyper.media" persist
   state agentsTestAccount = ""
+  state agentsTestBrowser = false
   state agentsDraft = ""
   // Search and go's Ask with no identity yet: the question waits in the composer of the next conversation.
   state agentsAsk = ""
@@ -949,14 +950,15 @@ component App
             nav = back(nav)
       case none
         agentsServerDraft = agentsServerDraft
-  action agentsSetupTest
+  action agentsSetupTest(browser: bool)
+    agentsTestBrowser = browser
     send agentsTestKey = agentsUseTestKey()
   action agentsAfterTestKey
     match agentsTestKey
       case some(r)
         agentsTestAccount = r.id
         agentServer = r.url
-        nav = replace(nav, path("agents"))
+        nav = agentsTestBrowser ? push(go(nav, "/"), path("agents")) : replace(nav, path("agents"))
       case none
         agentsTestAccount = ""
   action agentsInitCreate
@@ -1424,8 +1426,11 @@ component App
                   header
                     text "Agents test fixture" role="heading"
                   text "A throwaway identity restricted to the local mock server."
-                  button press=agentsSetupTest testId="agents-test-key"
+                  button press=agentsSetupTest(false) testId="agents-test-key"
                     text "Use mock agents"
+                  // Ask tests need the browser under the Agents sheet.
+                  button press=agentsSetupTest(true) testId="agents-test-key-browser"
+                    text "Use mock agents over the browser"
               // <<< pkg:agents view
               if e.name == "me"
                 MeScreen(eid=`${e.id}`, title="Identity", ids=meIds, profiles=meProfiles, current=currentAccount, server=server, vaultIds=(vaultStatus.connection == "connected" ? vaultStatus.ids : []), syncedIds=(vaultStatus.connection == "connected" ? vaultStatus.syncedIds : []), sheet=(appSheetKey == `${e.id}`), loading=pending(meIds), failed=failed(meIds), aimed=meAimed, openCreate=meOpenCreate, openImport=meOpenImport, switchTo=meSwitch, askRemove=meAskRemove, remove=meRemove, retry=meRetry, close=browserClose, openAgents=browserAgents, openInbox=browserInbox, openEmail=activitySettings)
