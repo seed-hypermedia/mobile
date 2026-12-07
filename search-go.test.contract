@@ -127,3 +127,128 @@ test "search: Enter never searches the web; web search is a row that opens DuckD
   clock settle
   expect state trail.kind == "web"
   expect state trail.url == "https://duckduckgo.com/?q=zqxwv%20kkjjq"
+
+// Ion's review of mobile#3: a bookmark opened from a search row goes through the shelf's opener, so it keeps its
+// saved gateway and acknowledges the read like a tap on the shelf does.
+test "search: a changed bookmark opened from search clears its count, as the shelf does"
+  at "/me/server"
+  fail fetch "https:"
+  type "me-server-input" "http://localhost:4790"
+  tap "me-server-connect"
+  clock data
+  back
+  tap "me-done"
+  clock settle
+  clock data
+  tap "open-site"
+  clock settle
+  type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture"
+  tap "site-url-open"
+  clock settle
+  clock data
+  expect text "doc-title" == "Latest fixture"
+  tap "bookmark-star"
+  clock data
+  tap "trail-back"
+  clock settle
+  clock data
+  expect text "bookmark-tile-0-count" == "1 new"
+  tap "trail-address"
+  clock settle
+  type "site-url" "latest fixture"
+  clock data
+  clock settle
+  expect text "search-bookmark-0-title" == "Latest fixture"
+  tap "search-bookmark-0"
+  clock settle
+  clock data
+  expect tree missing "search-title"
+  expect text "doc-title" == "Latest fixture"
+  clock +2
+  clock data
+  tap "trail-back"
+  clock settle
+  clock data
+  expect text "bookmark-tile-0-title" == "Latest fixture"
+  expect tree missing "bookmark-tile-0-count"
+
+test "search: a saved fixed block opened from search reopens at its saved gateway after settings change"
+  at "/me/server"
+  type "me-server-input" "http://localhost:4790"
+  tap "me-server-connect"
+  clock data
+  back
+  tap "me-done"
+  clock settle
+  clock data
+  tap "open-site"
+  clock settle
+  type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture?v=bafyreihz35ovqpimzth2l2pbqzclhnvlvsqsnia2ntedawqsmutyi6b2su#wanted"
+  tap "site-url-open"
+  clock settle
+  clock data
+  expect text "code-block" == "archived block text"
+  tap "bookmark-star"
+  clock data
+  tap "trail-back"
+  clock settle
+  clock data
+  tap "trail-identity"
+  clock settle
+  tap "me-server"
+  clock settle
+  type "me-server-input" "http://127.0.0.1:4790"
+  tap "me-server-connect"
+  clock data
+  back
+  tap "me-done"
+  clock settle
+  clock data
+  tap "trail-address"
+  clock settle
+  type "site-url" "bookmark-fixture"
+  clock data
+  clock settle
+  expect tree has "search-bookmark-0"
+  tap "search-bookmark-0"
+  clock settle
+  clock data
+  expect tree missing "search-title"
+  expect state readLookupServer == "http://localhost:4790"
+  expect text "code-block" == "archived block text"
+  expect tree missing "block-1"
+
+// Ion's review of mobile#3: Search asks the configured server, so a network result opens there even when the page
+// under the sheet came from another gateway.
+test "search: a network result opens on the searched server, not the covered page's gateway"
+  at "/me/server"
+  type "me-server-input" "http://127.0.0.1:4790"
+  tap "me-server-connect"
+  clock data
+  back
+  tap "me-done"
+  clock settle
+  clock data
+  tap "open-site"
+  clock settle
+  type "site-url" "http://localhost:4790/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture"
+  tap "site-url-open"
+  clock settle
+  clock data
+  expect text "doc-title" == "Latest fixture"
+  expect state readLookupServer == "http://localhost:4790"
+  tap "open-site"
+  clock settle
+  type "site-url" "hypermedia protocol"
+  clock data
+  clock settle
+  expect tree has "search-hit-0"
+  tap "search-hit-0"
+  clock settle
+  clock data
+  clock settle
+  clock data
+  expect tree missing "search-title"
+  expect state readLookupServer == "http://127.0.0.1:4790"
+  expect tree has "doc-title"
+  expect tree missing "doc-error"

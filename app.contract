@@ -600,24 +600,15 @@ component App
         case none
           readSiteError = "Could not open this link. Try again."
   // Search and go's rows. Each closes the sheet, so Back from the opened page returns to where the person was.
+  // A network result opens on the server that was searched (`readSearch.server`), not the covered page's gateway.
   action readSearchOpen(url: string)
-    nav = push(back(nav), path("doc", url))
+    nav = push(back(nav), path("doc", `@read:${readSearch.server}|${url}`))
   action readSearchWeb(url: string)
     nav = push(back(nav), path("web-page", url))
-  // As readOpenBookmark, from under the sheet: a web bookmark opens as a web page, a Seed one by its saved view.
+  // The shelf's own opener after the sheet closes, so the bookmark keeps its saved gateway and acknowledges the read.
   action readSearchBookmark(url: string)
-    let n = back(nav)
-    readBookmarkAckEntry = ""
-    readEpoch = readEpoch + 1
-    discussReplyTo = ""
-    if url.startsWith("https://")
-      nav = push(n, path("web-page", url))
-    else
-      match first(readShelf.details.filter(d => d.url == url))
-        case some(d)
-          nav = push(n, d.href)
-        case none
-          nav = push(n, path("doc", `bookmark:${url}`))
+    nav = back(nav)
+    readOpenBookmark(url)
   action readSearchAsk
     let question = readSiteDraft.trim()
     agentsAsk = question
