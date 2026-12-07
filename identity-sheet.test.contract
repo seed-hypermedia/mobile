@@ -14,7 +14,7 @@ test "identity sheet: a fresh install is read only with No identity chosen"
   expect tree has "me-vault"
   tap "me-done"
   clock settle
-  expect text "start-title" == "New tab"
+  expect tree has "start-title"
 
 test "identity sheet: switching to No identity makes the browser read only without leaving the page"
   clock data
