@@ -333,7 +333,8 @@ component App
   derive agentsActive = appSheetAt >= 0 and ["agents", "new-agent", "agent-server", "agent", "session", "providers", "agents-test"].includes(top(nav).name)
   // Where a command was sent from (route visit, account, server). Its reply acts (navigates, clears the draft) only
   // while that is still where the person is, so a late reply never moves a dismissed sheet or another identity.
-  derive agentsHere = `${top(nav).id}|${agentsAccount}|${agentServer}`
+  // The not-yet-started conversation ("/s/new") is named "new", since Ask sends from the action that opens it.
+  derive agentsHere = `${agentsDrafting and top(nav).name == "session" ? "new" : `${top(nav).id}`}|${agentsAccount}|${agentServer}`
   state agentsSentFrom = ""
   state agentsSentText = ""
   state agentsProviderFrom = ""
@@ -874,6 +875,8 @@ component App
     else
       agentsOptimistic = question
       agentsOptimisticAfter = 0
+      agentsSentFrom = `new|${agentsAccount}|${agentServer}`
+      agentsSentText = question
       send agentsChanged = agentsAskSend(agentServer, agentsAccount, "", agentsLastAgent, question, agentsPageLines, time.epochAtZero + performanceNow())
   action agentsClearAbout
     agentsAbout = ""
