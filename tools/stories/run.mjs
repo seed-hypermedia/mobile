@@ -8,7 +8,7 @@
 // a poster JPEG, and a result. Writes <out>/<ID>.mp4, <out>/<ID>.jpg and <out>/results.json. Exit 1 when a story fails.
 // Needs Xcode, ffmpeg, and Exact at ../exact (or EXACT2). The fixture server (tools/test-server) is started here.
 import {spawn, spawnSync} from 'node:child_process'
-import {existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs'
+import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs'
 import {join, relative, resolve} from 'node:path'
 import {driver} from '../../stories/lib.mjs'
 
@@ -93,8 +93,8 @@ const results = []
 let failed = 0
 try {
   for (const file of storyFiles(join(app, 'stories'))) {
-    if (only && !file.includes(only)) continue
     const story = (await import(file)).default
+    if (only && !file.includes(only) && story.id !== only) continue
     const raw = join(out, `${story.id}.raw.mov`)
     rmSync(raw, {force: true})
     console.log(`▶ ${story.id} ${story.title}`)
@@ -161,6 +161,9 @@ try {
 } finally {
   fixtures.kill()
 }
-writeFileSync(join(out, 'results.json'), JSON.stringify({commit, date: new Date().toISOString(), results}, null, 2) + '\n')
+// A partial run (--only) keeps the other stories' last results.
+const previous = only && existsSync(join(out, 'results.json')) ? JSON.parse(readFileSync(join(out, 'results.json'), 'utf8')).results : []
+const merged = [...previous.filter((p) => !results.some((r) => r.id === p.id)), ...results].sort((a, b) => a.id.localeCompare(b.id))
+writeFileSync(join(out, 'results.json'), JSON.stringify({commit, date: new Date().toISOString(), results: merged}, null, 2) + '\n')
 console.log(`${results.length - failed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)
