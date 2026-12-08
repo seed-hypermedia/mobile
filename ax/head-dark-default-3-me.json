@@ -1,0 +1,1032 @@
+{
+  "success": true,
+  "data": {
+    "nodes": [
+      {
+        "index": 0,
+        "type": "Application",
+        "role": "UIApplication",
+        "label": "Seed",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 0,
+        "pid": 87754,
+        "hittable": false,
+        "ref": "e1",
+        "kind": "application"
+      },
+      {
+        "index": 1,
+        "parentIndex": 0,
+        "type": "ScrollView",
+        "role": "ExactKit.Viewport",
+        "subrole": "UIScrollView",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 1,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e2",
+        "kind": "scroll-area"
+      },
+      {
+        "index": 2,
+        "parentIndex": 0,
+        "type": "Other",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "identifier": "app",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 1,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e3",
+        "kind": "other"
+      },
+      {
+        "index": 3,
+        "parentIndex": 2,
+        "type": "Other",
+        "role": "UILayoutContainerView",
+        "identifier": "exact-navigation-51276F58-070A-4CCE-AA9C-1AAB2896C2E1",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e4",
+        "kind": "other"
+      },
+      {
+        "index": 4,
+        "parentIndex": 3,
+        "type": "Other",
+        "role": "UILayoutContainerView",
+        "identifier": "exact-navigation-19E36494-40D7-42EA-8B6F-FB41DF9E3B74",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e5",
+        "kind": "other"
+      },
+      {
+        "index": 5,
+        "parentIndex": 4,
+        "type": "NavigationBar",
+        "role": "UINavigationBar",
+        "identifier": "Me",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "width": 402,
+          "height": 106
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e6",
+        "kind": "navigation-bar"
+      },
+      {
+        "index": 6,
+        "parentIndex": 5,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Me",
+        "rect": {
+          "x": 15.999999999999993,
+          "y": 119.66666666666667,
+          "width": 49.00000000000001,
+          "height": 40.66666666666667
+        },
+        "enabled": true,
+        "depth": 5,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e7",
+        "kind": "text"
+      },
+      {
+        "index": 7,
+        "parentIndex": 4,
+        "type": "Other",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "identifier": "me-placeholder",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e8",
+        "kind": "other"
+      },
+      {
+        "index": 8,
+        "parentIndex": 7,
+        "type": "Other",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "identifier": "me-list",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 5,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e9",
+        "kind": "other"
+      },
+      {
+        "index": 9,
+        "parentIndex": 8,
+        "type": "CollectionView",
+        "role": "ExactGroupedLists.GroupedCollectionView",
+        "subrole": "UICollectionView",
+        "identifier": "me-list",
+        "rect": {
+          "x": 0,
+          "y": 116,
+          "width": 402,
+          "height": 675
+        },
+        "enabled": true,
+        "depth": 6,
+        "pid": 87754,
+        "hittable": true,
+        "hiddenContentBelow": true,
+        "ref": "e10",
+        "kind": "collection"
+      },
+      {
+        "index": 10,
+        "parentIndex": 9,
+        "type": "Cell",
+        "role": "UICollectionViewListCell",
+        "label": "Identities",
+        "rect": {
+          "x": 16,
+          "y": 168,
+          "width": 370,
+          "height": 40.33333333333334
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e11",
+        "kind": "cell"
+      },
+      {
+        "index": 11,
+        "parentIndex": 10,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Identities",
+        "rect": {
+          "x": 32,
+          "y": 178,
+          "width": 74.33333333333333,
+          "height": 20.333333333333343
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e12",
+        "kind": "text"
+      },
+      {
+        "index": 12,
+        "parentIndex": 9,
+        "type": "Cell",
+        "role": "ExactGroupedLists.GroupedCell",
+        "subrole": "UICollectionViewListCell",
+        "label": "No identity yet, Create one to comment and talk to agents, or import one you already have.",
+        "identifier": "me-empty",
+        "rect": {
+          "x": 16,
+          "y": 208.33333333333334,
+          "width": 370,
+          "height": 86.33333333333334
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e13",
+        "kind": "cell"
+      },
+      {
+        "index": 13,
+        "parentIndex": 12,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "No identity yet",
+        "rect": {
+          "x": 32.00000000000001,
+          "y": 223.33333333333334,
+          "width": 110.66666666666669,
+          "height": 20.333333333333343
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e14",
+        "kind": "text"
+      },
+      {
+        "index": 14,
+        "parentIndex": 12,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Create one to comment and talk to agents, or import one you already have.",
+        "rect": {
+          "x": 32,
+          "y": 243.66666666666666,
+          "width": 314,
+          "height": 35.99999999999997
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e15",
+        "kind": "text"
+      },
+      {
+        "index": 15,
+        "parentIndex": 9,
+        "type": "Cell",
+        "role": "ExactGroupedLists.GroupedCell",
+        "subrole": "UICollectionViewListCell",
+        "label": "Create identity",
+        "identifier": "me-create",
+        "rect": {
+          "x": 16,
+          "y": 294.6666666666667,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e16",
+        "kind": "cell"
+      },
+      {
+        "index": 16,
+        "parentIndex": 15,
+        "type": "Image",
+        "role": "_UIListContentImageView",
+        "label": "add",
+        "identifier": "plus",
+        "rect": {
+          "x": 32.333333333333336,
+          "y": 310,
+          "width": 23.333333333333336,
+          "height": 21.666666666666686
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e17",
+        "kind": "image"
+      },
+      {
+        "index": 17,
+        "parentIndex": 15,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Create identity",
+        "rect": {
+          "x": 72,
+          "y": 310.6666666666667,
+          "width": 112,
+          "height": 20.333333333333314
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e18",
+        "kind": "text"
+      },
+      {
+        "index": 18,
+        "parentIndex": 9,
+        "type": "Cell",
+        "role": "ExactGroupedLists.GroupedCell",
+        "subrole": "UICollectionViewListCell",
+        "label": "Import identity",
+        "identifier": "me-import",
+        "rect": {
+          "x": 16,
+          "y": 346.66666666666663,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e19",
+        "kind": "cell"
+      },
+      {
+        "index": 19,
+        "parentIndex": 18,
+        "type": "Image",
+        "role": "_UIListContentImageView",
+        "label": "Down",
+        "identifier": "arrow.down",
+        "rect": {
+          "x": 33,
+          "y": 360.66666666666663,
+          "width": 22,
+          "height": 24.333333333333314
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e20",
+        "kind": "image"
+      },
+      {
+        "index": 20,
+        "parentIndex": 18,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Import identity",
+        "rect": {
+          "x": 72,
+          "y": 362.66666666666663,
+          "width": 111.33333333333334,
+          "height": 20.333333333333314
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e21",
+        "kind": "text"
+      },
+      {
+        "index": 21,
+        "parentIndex": 9,
+        "type": "Cell",
+        "role": "UICollectionViewListCell",
+        "label": "Keys stay on this device, in the Keychain.",
+        "rect": {
+          "x": 16,
+          "y": 398.66666666666663,
+          "width": 370,
+          "height": 29.666666666666686
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e22",
+        "kind": "cell"
+      },
+      {
+        "index": 22,
+        "parentIndex": 21,
+        "type": "StaticText",
+        "role": "UILabel",
+        "rect": {
+          "x": 32,
+          "y": 406.66666666666663,
+          "width": 248.33333333333331,
+          "height": 15.666666666666686
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e23",
+        "kind": "text",
+        "inheritsLabel": true
+      },
+      {
+        "index": 23,
+        "parentIndex": 9,
+        "type": "Cell",
+        "role": "UICollectionViewListCell",
+        "label": "Connections",
+        "rect": {
+          "x": 16,
+          "y": 428.3333333333333,
+          "width": 370,
+          "height": 40.333333333333314
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e24",
+        "kind": "cell"
+      },
+      {
+        "index": 24,
+        "parentIndex": 23,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Connections",
+        "rect": {
+          "x": 31.999999999999993,
+          "y": 438.3333333333333,
+          "width": 100.33333333333331,
+          "height": 20.333333333333314
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e25",
+        "kind": "text"
+      },
+      {
+        "index": 25,
+        "parentIndex": 9,
+        "type": "Cell",
+        "role": "ExactGroupedLists.GroupedCell",
+        "subrole": "UICollectionViewListCell",
+        "label": "Server, hyper.media",
+        "value": "hyper.media",
+        "identifier": "me-server",
+        "rect": {
+          "x": 16,
+          "y": 468.6666666666667,
+          "width": 370,
+          "height": 52.00000000000006
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e26",
+        "kind": "cell"
+      },
+      {
+        "index": 26,
+        "parentIndex": 25,
+        "type": "Image",
+        "role": "_UIListContentImageView",
+        "label": "link",
+        "identifier": "link",
+        "rect": {
+          "x": 30.333333333333336,
+          "y": 480.6666666666667,
+          "width": 27.33333333333333,
+          "height": 28
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e27",
+        "kind": "image"
+      },
+      {
+        "index": 27,
+        "parentIndex": 25,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Server",
+        "rect": {
+          "x": 72,
+          "y": 484.6666666666667,
+          "width": 49.66666666666667,
+          "height": 20.333333333333314
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e28",
+        "kind": "text"
+      },
+      {
+        "index": 28,
+        "parentIndex": 25,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "hyper.media",
+        "rect": {
+          "x": 254.66666666666663,
+          "y": 484.6666666666667,
+          "width": 93.33333333333337,
+          "height": 20.333333333333314
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e29",
+        "kind": "text"
+      },
+      {
+        "index": 29,
+        "parentIndex": 25,
+        "type": "Image",
+        "role": "UIImageView",
+        "label": "Forward",
+        "identifier": "chevron.forward",
+        "rect": {
+          "x": 357.6666666666667,
+          "y": 487.6666666666667,
+          "width": 10.333333333333314,
+          "height": 14
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e30",
+        "kind": "image"
+      },
+      {
+        "index": 30,
+        "parentIndex": 9,
+        "type": "Cell",
+        "role": "ExactGroupedLists.GroupedCell",
+        "subrole": "UICollectionViewListCell",
+        "label": "Agent server, agentic.seed.hyper.media",
+        "identifier": "me-agent-server",
+        "rect": {
+          "x": 16,
+          "y": 520.6666666666667,
+          "width": 370,
+          "height": 66
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e31",
+        "kind": "cell"
+      },
+      {
+        "index": 31,
+        "parentIndex": 30,
+        "type": "Image",
+        "role": "_UIListContentImageView",
+        "label": "sparkle",
+        "identifier": "sparkles",
+        "rect": {
+          "x": 31.666666666666664,
+          "y": 539.3333333333334,
+          "width": 24.66666666666667,
+          "height": 28.66666666666663
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e32",
+        "kind": "image"
+      },
+      {
+        "index": 32,
+        "parentIndex": 30,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Agent server",
+        "rect": {
+          "x": 72,
+          "y": 535.6666666666667,
+          "width": 97,
+          "height": 20.33333333333337
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e33",
+        "kind": "text"
+      },
+      {
+        "index": 33,
+        "parentIndex": 30,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "agentic.seed.hyper.media",
+        "rect": {
+          "x": 72,
+          "y": 556,
+          "width": 156,
+          "height": 15.666666666666629
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e34",
+        "kind": "text"
+      },
+      {
+        "index": 34,
+        "parentIndex": 30,
+        "type": "Image",
+        "role": "UIImageView",
+        "label": "Forward",
+        "identifier": "chevron.forward",
+        "rect": {
+          "x": 357.6666666666667,
+          "y": 546.6666666666667,
+          "width": 10.333333333333314,
+          "height": 14
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e35",
+        "kind": "image"
+      },
+      {
+        "index": 35,
+        "parentIndex": 9,
+        "type": "Cell",
+        "role": "ExactGroupedLists.GroupedCell",
+        "subrole": "UICollectionViewListCell",
+        "label": "Vault",
+        "identifier": "me-vault",
+        "rect": {
+          "x": 16,
+          "y": 586.6666666666667,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e36",
+        "kind": "cell"
+      },
+      {
+        "index": 36,
+        "parentIndex": 35,
+        "type": "Image",
+        "role": "_UIListContentImageView",
+        "label": "lock",
+        "identifier": "lock",
+        "rect": {
+          "x": 33.666666666666664,
+          "y": 600.3333333333334,
+          "width": 20.666666666666664,
+          "height": 25
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e37",
+        "kind": "image"
+      },
+      {
+        "index": 37,
+        "parentIndex": 35,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Vault",
+        "rect": {
+          "x": 72,
+          "y": 602.6666666666667,
+          "width": 38.33333333333333,
+          "height": 20.33333333333337
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e38",
+        "kind": "text"
+      },
+      {
+        "index": 38,
+        "parentIndex": 35,
+        "type": "Image",
+        "role": "UIImageView",
+        "label": "Forward",
+        "identifier": "chevron.forward",
+        "rect": {
+          "x": 357.6666666666667,
+          "y": 605.6666666666667,
+          "width": 10.333333333333314,
+          "height": 14
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e39",
+        "kind": "image"
+      },
+      {
+        "index": 39,
+        "parentIndex": 9,
+        "type": "Cell",
+        "role": "UICollectionViewListCell",
+        "label": "About",
+        "rect": {
+          "x": 16,
+          "y": 656.3333333333333,
+          "width": 370,
+          "height": 40.33333333333337
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e40",
+        "kind": "cell"
+      },
+      {
+        "index": 40,
+        "parentIndex": 39,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "About",
+        "rect": {
+          "x": 32,
+          "y": 666.3333333333333,
+          "width": 48.33333333333333,
+          "height": 20.33333333333337
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e41",
+        "kind": "text"
+      },
+      {
+        "index": 41,
+        "parentIndex": 9,
+        "type": "Cell",
+        "role": "ExactGroupedLists.GroupedCell",
+        "subrole": "UICollectionViewListCell",
+        "label": "Seed, Built with Exact",
+        "value": "Built with Exact",
+        "rect": {
+          "x": 16,
+          "y": 696.6666666666666,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e42",
+        "kind": "cell"
+      },
+      {
+        "index": 42,
+        "parentIndex": 41,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Seed",
+        "rect": {
+          "x": 32,
+          "y": 712.6666666666666,
+          "width": 39,
+          "height": 20.33333333333337
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e43",
+        "kind": "text"
+      },
+      {
+        "index": 43,
+        "parentIndex": 41,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Built with Exact",
+        "rect": {
+          "x": 253.66666666666663,
+          "y": 712.6666666666666,
+          "width": 116.33333333333337,
+          "height": 20.33333333333337
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e44",
+        "kind": "text"
+      },
+      {
+        "index": 44,
+        "parentIndex": 4,
+        "type": "Toolbar",
+        "role": "_UIFloatingBarContainerView",
+        "label": "Toolbar",
+        "identifier": "Toolbar",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e45",
+        "kind": "toolbar"
+      },
+      {
+        "index": 45,
+        "parentIndex": 3,
+        "type": "TabBar",
+        "role": "UITabBar",
+        "label": "Tab Bar",
+        "rect": {
+          "x": 0,
+          "y": 791,
+          "width": 402,
+          "height": 83
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e46",
+        "kind": "tab-bar"
+      },
+      {
+        "index": 46,
+        "parentIndex": 45,
+        "type": "Button",
+        "role": "_UITabButton",
+        "label": "Read",
+        "identifier": "tab-read",
+        "rect": {
+          "x": 25,
+          "y": 795,
+          "width": 98,
+          "height": 54
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e47",
+        "kind": "button"
+      },
+      {
+        "index": 47,
+        "parentIndex": 45,
+        "type": "Button",
+        "role": "_UITabButton",
+        "label": "Activity",
+        "identifier": "tab-activity",
+        "rect": {
+          "x": 109.66666666666669,
+          "y": 795,
+          "width": 98,
+          "height": 54
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e48",
+        "kind": "button"
+      },
+      {
+        "index": 48,
+        "parentIndex": 45,
+        "type": "Button",
+        "role": "_UITabButton",
+        "label": "Agents",
+        "identifier": "tab-agents",
+        "rect": {
+          "x": 194.33333333333334,
+          "y": 795,
+          "width": 98.00000000000003,
+          "height": 54
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e49",
+        "kind": "button"
+      },
+      {
+        "index": 49,
+        "parentIndex": 45,
+        "type": "Button",
+        "role": "_UITabButton",
+        "label": "Me",
+        "identifier": "tab-me",
+        "rect": {
+          "x": 279,
+          "y": 795,
+          "width": 98,
+          "height": 54
+        },
+        "enabled": true,
+        "selected": true,
+        "depth": 4,
+        "pid": 87754,
+        "hittable": true,
+        "ref": "e50",
+        "kind": "button"
+      }
+    ],
+    "truncated": false,
+    "appName": "media.hyper.seed",
+    "appBundleId": "media.hyper.seed",
+    "visibility": {
+      "partial": true,
+      "visibleNodeCount": 50,
+      "totalNodeCount": 50,
+      "reasons": [
+        "scroll-hidden-below"
+      ]
+    },
+    "keyboard": {
+      "kind": "absent",
+      "treeBound": true
+    },
+    "viewport": {
+      "width": 402,
+      "height": 874
+    },
+    "presentedSurface": "absent",
+    "snapshotQualityNotes": [
+      {
+        "code": "regular-geometry-clipped",
+        "clippedNodeCount": 3,
+        "droppedNodeCount": 0
+      }
+    ],
+    "snapshotDiagnostics": {
+      "stats": {
+        "count": 96,
+        "p50Ms": 398,
+        "p95Ms": 461,
+        "maxMs": 4249,
+        "slowThresholdMs": 1500,
+        "platform": "ios",
+        "backends": {
+          "apple-runner": 1,
+          "simulator-ax-bridge": 95
+        }
+      }
+    },
+    "refsGeneration": 240833
+  }
+}

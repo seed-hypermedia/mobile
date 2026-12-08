@@ -1,0 +1,445 @@
+{
+  "success": true,
+  "data": {
+    "nodes": [
+      {
+        "index": 0,
+        "type": "Application",
+        "role": "UIApplication",
+        "label": "Seed",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 0,
+        "pid": 89283,
+        "hittable": false,
+        "ref": "e1",
+        "kind": "application"
+      },
+      {
+        "index": 1,
+        "parentIndex": 0,
+        "type": "ScrollView",
+        "role": "ExactKit.Viewport",
+        "subrole": "UIScrollView",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 1,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e2",
+        "kind": "scroll-area"
+      },
+      {
+        "index": 2,
+        "parentIndex": 0,
+        "type": "Other",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "identifier": "app",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 1,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e3",
+        "kind": "other"
+      },
+      {
+        "index": 3,
+        "parentIndex": 2,
+        "type": "Other",
+        "role": "UILayoutContainerView",
+        "identifier": "exact-navigation-E1213971-E8E2-4369-AE3B-140E8984E4B6",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e4",
+        "kind": "other"
+      },
+      {
+        "index": 4,
+        "parentIndex": 3,
+        "type": "Other",
+        "role": "UILayoutContainerView",
+        "identifier": "exact-navigation-204C7286-C7F5-4989-8C8F-980956281A38",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e5",
+        "kind": "other"
+      },
+      {
+        "index": 5,
+        "parentIndex": 4,
+        "type": "NavigationBar",
+        "role": "UINavigationBar",
+        "identifier": "Activity",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "width": 402,
+          "height": 127
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e6",
+        "kind": "navigation-bar"
+      },
+      {
+        "index": 6,
+        "parentIndex": 5,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Activity",
+        "rect": {
+          "x": 16,
+          "y": 116,
+          "width": 211,
+          "height": 71.66666666666669
+        },
+        "enabled": true,
+        "depth": 5,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e7",
+        "kind": "text"
+      },
+      {
+        "index": 7,
+        "parentIndex": 4,
+        "type": "ScrollView",
+        "role": "ExactKit.ScrollView",
+        "subrole": "UIScrollView",
+        "rect": {
+          "x": 0,
+          "y": 116,
+          "width": 402,
+          "height": 675
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 89283,
+        "hittable": true,
+        "hiddenContentBelow": true,
+        "ref": "e8",
+        "kind": "scroll-area"
+      },
+      {
+        "index": 8,
+        "parentIndex": 7,
+        "type": "Other",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "identifier": "activity-placeholder",
+        "rect": {
+          "x": 0,
+          "y": 189,
+          "width": 402,
+          "height": 602
+        },
+        "enabled": true,
+        "depth": 5,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e9",
+        "kind": "other"
+      },
+      {
+        "index": 9,
+        "parentIndex": 8,
+        "type": "ScrollView",
+        "role": "ExactKit.ScrollView",
+        "subrole": "UIScrollView",
+        "rect": {
+          "x": 24,
+          "y": 213,
+          "width": 354,
+          "height": 578
+        },
+        "enabled": true,
+        "depth": 6,
+        "pid": 89283,
+        "hittable": true,
+        "hiddenContentAbove": true,
+        "hiddenContentBelow": true,
+        "ref": "e10",
+        "kind": "scroll-area"
+      },
+      {
+        "index": 10,
+        "parentIndex": 9,
+        "type": "StaticText",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "label": "No identity selected",
+        "rect": {
+          "x": 48,
+          "y": 261,
+          "width": 306,
+          "height": 132
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e11",
+        "kind": "text"
+      },
+      {
+        "index": 11,
+        "parentIndex": 9,
+        "type": "StaticText",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "label": "Choose or create an identity in Me to see its replies and mentions.",
+        "rect": {
+          "x": 48,
+          "y": 396,
+          "width": 306,
+          "height": 342
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e12",
+        "kind": "text"
+      },
+      {
+        "index": 12,
+        "parentIndex": 9,
+        "type": "Other",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "identifier": "activity-open-me",
+        "rect": {
+          "x": 75.33333333333333,
+          "y": 758,
+          "width": 251.33333333333337,
+          "height": 33
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e13",
+        "kind": "other"
+      },
+      {
+        "index": 13,
+        "parentIndex": 12,
+        "type": "Button",
+        "role": "ExactKit.NativeButtonIOS",
+        "subrole": "UIButton",
+        "label": "Open Me",
+        "identifier": "activity-open-me",
+        "rect": {
+          "x": 75.33333333333333,
+          "y": 758,
+          "width": 251.33333333333337,
+          "height": 33
+        },
+        "enabled": true,
+        "depth": 8,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e14",
+        "kind": "button"
+      },
+      {
+        "index": 14,
+        "parentIndex": 4,
+        "type": "Toolbar",
+        "role": "_UIFloatingBarContainerView",
+        "label": "Toolbar",
+        "identifier": "Toolbar",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e15",
+        "kind": "toolbar"
+      },
+      {
+        "index": 15,
+        "parentIndex": 3,
+        "type": "TabBar",
+        "role": "UITabBar",
+        "label": "Tab Bar",
+        "rect": {
+          "x": 0,
+          "y": 791,
+          "width": 402,
+          "height": 83
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e16",
+        "kind": "tab-bar"
+      },
+      {
+        "index": 16,
+        "parentIndex": 15,
+        "type": "Button",
+        "role": "_UITabButton",
+        "label": "Read",
+        "identifier": "tab-read",
+        "rect": {
+          "x": 25,
+          "y": 795,
+          "width": 98,
+          "height": 54
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e17",
+        "kind": "button"
+      },
+      {
+        "index": 17,
+        "parentIndex": 15,
+        "type": "Button",
+        "role": "_UITabButton",
+        "label": "Activity",
+        "identifier": "tab-activity",
+        "rect": {
+          "x": 109.66666666666669,
+          "y": 795,
+          "width": 98,
+          "height": 54
+        },
+        "enabled": true,
+        "selected": true,
+        "depth": 4,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e18",
+        "kind": "button"
+      },
+      {
+        "index": 18,
+        "parentIndex": 15,
+        "type": "Button",
+        "role": "_UITabButton",
+        "label": "Agents",
+        "identifier": "tab-agents",
+        "rect": {
+          "x": 194.33333333333334,
+          "y": 795,
+          "width": 98.00000000000003,
+          "height": 54
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e19",
+        "kind": "button"
+      },
+      {
+        "index": 19,
+        "parentIndex": 15,
+        "type": "Button",
+        "role": "_UITabButton",
+        "label": "Me",
+        "identifier": "tab-me",
+        "rect": {
+          "x": 279,
+          "y": 795,
+          "width": 98,
+          "height": 54
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 89283,
+        "hittable": true,
+        "ref": "e20",
+        "kind": "button"
+      }
+    ],
+    "truncated": false,
+    "appName": "media.hyper.seed",
+    "appBundleId": "media.hyper.seed",
+    "visibility": {
+      "partial": true,
+      "visibleNodeCount": 20,
+      "totalNodeCount": 20,
+      "reasons": [
+        "scroll-hidden-above",
+        "scroll-hidden-below"
+      ]
+    },
+    "keyboard": {
+      "kind": "absent",
+      "treeBound": true
+    },
+    "viewport": {
+      "width": 402,
+      "height": 874
+    },
+    "presentedSurface": "absent",
+    "snapshotQualityNotes": [
+      {
+        "code": "regular-geometry-clipped",
+        "clippedNodeCount": 6,
+        "droppedNodeCount": 4
+      }
+    ],
+    "snapshotDiagnostics": {
+      "stats": {
+        "count": 111,
+        "p50Ms": 399,
+        "p95Ms": 461,
+        "maxMs": 4249,
+        "slowThresholdMs": 1500,
+        "platform": "ios",
+        "backends": {
+          "apple-runner": 1,
+          "simulator-ax-bridge": 110
+        }
+      }
+    },
+    "refsGeneration": 240846
+  }
+}

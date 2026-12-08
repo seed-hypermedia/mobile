@@ -1,0 +1,385 @@
+{
+  "success": true,
+  "data": {
+    "nodes": [
+      {
+        "index": 0,
+        "type": "Application",
+        "role": "UIApplication",
+        "label": "Seed",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 0,
+        "pid": 80554,
+        "hittable": false,
+        "ref": "e1",
+        "kind": "application"
+      },
+      {
+        "index": 1,
+        "parentIndex": 0,
+        "type": "Other",
+        "role": "UILayoutContainerView",
+        "identifier": "exact-navigation-4639C66C-0B43-4ACB-91D5-F3238654B9BB",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "width": 402,
+          "height": 812
+        },
+        "enabled": true,
+        "depth": 1,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e2",
+        "kind": "other"
+      },
+      {
+        "index": 2,
+        "parentIndex": 1,
+        "type": "NavigationBar",
+        "role": "UINavigationBar",
+        "identifier": "Open site",
+        "rect": {
+          "x": 0,
+          "y": 78,
+          "width": 402,
+          "height": 54
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e3",
+        "kind": "navigation-bar"
+      },
+      {
+        "index": 3,
+        "parentIndex": 2,
+        "type": "Button",
+        "role": "_UIButtonBarButton",
+        "label": "Cancel",
+        "identifier": "open-site-cancel",
+        "rect": {
+          "x": 20,
+          "y": 82,
+          "width": 78,
+          "height": 36
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e4",
+        "kind": "button"
+      },
+      {
+        "index": 4,
+        "parentIndex": 2,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Open site",
+        "rect": {
+          "x": 163,
+          "y": 89.66666666666666,
+          "width": 76,
+          "height": 20.66666666666667
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e5",
+        "kind": "text"
+      },
+      {
+        "index": 5,
+        "parentIndex": 1,
+        "type": "CollectionView",
+        "role": "ExactGroupedLists.GroupedCollectionView",
+        "subrole": "UICollectionView",
+        "rect": {
+          "x": 0,
+          "y": 132,
+          "width": 402,
+          "height": 680
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 80554,
+        "hittable": true,
+        "hiddenContentBelow": true,
+        "ref": "e6",
+        "kind": "collection"
+      },
+      {
+        "index": 6,
+        "parentIndex": 5,
+        "type": "Cell",
+        "role": "UICollectionViewListCell",
+        "label": "Seed site URL",
+        "rect": {
+          "x": 16,
+          "y": 132,
+          "width": 370,
+          "height": 40.33333333333334
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e7",
+        "kind": "cell"
+      },
+      {
+        "index": 7,
+        "parentIndex": 6,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Seed site URL",
+        "rect": {
+          "x": 32.00000000000001,
+          "y": 142,
+          "width": 110.66666666666669,
+          "height": 20.333333333333314
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e8",
+        "kind": "text"
+      },
+      {
+        "index": 8,
+        "parentIndex": 5,
+        "type": "Cell",
+        "role": "ExactGroupedLists.GroupedCell",
+        "subrole": "UICollectionViewListCell",
+        "identifier": "site-url",
+        "rect": {
+          "x": 16,
+          "y": 172.33333333333334,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e9",
+        "kind": "cell"
+      },
+      {
+        "index": 9,
+        "parentIndex": 8,
+        "type": "TextField",
+        "role": "ExactKit.TextField",
+        "subrole": "UITextField",
+        "label": "Seed site URL",
+        "value": "https://hyper.media",
+        "placeholder": "https://hyper.media",
+        "identifier": "site-url",
+        "rect": {
+          "x": 16,
+          "y": 172.33333333333334,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 5,
+        "password": false,
+        "editable": true,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e10",
+        "kind": "text-field"
+      },
+      {
+        "index": 10,
+        "parentIndex": 5,
+        "type": "Cell",
+        "role": "UICollectionViewListCell",
+        "label": "Open a Seed site or hm:// link in the reader, or browse an HTTP or HTTPS address as a web page.",
+        "rect": {
+          "x": 16,
+          "y": 224.33333333333331,
+          "width": 370,
+          "height": 45.666666666666686
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e11",
+        "kind": "cell"
+      },
+      {
+        "index": 11,
+        "parentIndex": 10,
+        "type": "StaticText",
+        "role": "UILabel",
+        "rect": {
+          "x": 32,
+          "y": 232.33333333333331,
+          "width": 328,
+          "height": 31.666666666666686
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e12",
+        "kind": "text",
+        "inheritsLabel": true
+      },
+      {
+        "index": 12,
+        "parentIndex": 5,
+        "type": "Cell",
+        "role": "ExactGroupedLists.GroupedCell",
+        "subrole": "UICollectionViewListCell",
+        "label": "Open",
+        "identifier": "site-url-open",
+        "rect": {
+          "x": 16,
+          "y": 287.66666666666663,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": false,
+        "depth": 3,
+        "pid": 80554,
+        "hittable": false,
+        "ref": "e13",
+        "kind": "cell"
+      },
+      {
+        "index": 13,
+        "parentIndex": 12,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Open",
+        "rect": {
+          "x": 31.999999999999996,
+          "y": 303.66666666666663,
+          "width": 41.66666666666666,
+          "height": 20.33333333333337
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e14",
+        "kind": "text"
+      },
+      {
+        "index": 14,
+        "parentIndex": 5,
+        "type": "Cell",
+        "role": "ExactGroupedLists.GroupedCell",
+        "subrole": "UICollectionViewListCell",
+        "label": "Browse as web page",
+        "identifier": "site-url-browse",
+        "rect": {
+          "x": 16,
+          "y": 339.66666666666663,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": false,
+        "depth": 3,
+        "pid": 80554,
+        "hittable": false,
+        "ref": "e15",
+        "kind": "cell"
+      },
+      {
+        "index": 15,
+        "parentIndex": 14,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "Browse as web page",
+        "rect": {
+          "x": 32,
+          "y": 355.66666666666663,
+          "width": 156.33333333333334,
+          "height": 20.333333333333314
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e16",
+        "kind": "text"
+      },
+      {
+        "index": 16,
+        "parentIndex": 1,
+        "type": "Toolbar",
+        "role": "_UIFloatingBarContainerView",
+        "label": "Toolbar",
+        "identifier": "Toolbar",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "width": 402,
+          "height": 812
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 80554,
+        "hittable": true,
+        "ref": "e17",
+        "kind": "toolbar"
+      }
+    ],
+    "truncated": false,
+    "appName": "media.hyper.seed",
+    "appBundleId": "media.hyper.seed",
+    "visibility": {
+      "partial": true,
+      "visibleNodeCount": 17,
+      "totalNodeCount": 17,
+      "reasons": [
+        "scroll-hidden-below"
+      ]
+    },
+    "keyboard": {
+      "kind": "absent",
+      "treeBound": true
+    },
+    "viewport": {
+      "width": 402,
+      "height": 874
+    },
+    "presentedSurface": "presented",
+    "snapshotQualityNotes": [
+      {
+        "code": "regular-geometry-clipped",
+        "clippedNodeCount": 3,
+        "droppedNodeCount": 0
+      }
+    ],
+    "snapshotDiagnostics": {
+      "stats": {
+        "count": 32,
+        "p50Ms": 271,
+        "p95Ms": 456,
+        "maxMs": 4249,
+        "slowThresholdMs": 1500,
+        "platform": "ios",
+        "backends": {
+          "apple-runner": 1,
+          "simulator-ax-bridge": 31
+        }
+      }
+    },
+    "refsGeneration": 240777
+  }
+}

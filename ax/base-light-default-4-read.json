@@ -1,0 +1,646 @@
+{
+  "success": true,
+  "data": {
+    "nodes": [
+      {
+        "index": 0,
+        "type": "Application",
+        "role": "UIApplication",
+        "label": "Seed",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 0,
+        "pid": 78991,
+        "hittable": false,
+        "ref": "e1",
+        "kind": "application"
+      },
+      {
+        "index": 1,
+        "parentIndex": 0,
+        "type": "ScrollView",
+        "role": "ExactKit.Viewport",
+        "subrole": "UIScrollView",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 1,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e2",
+        "kind": "scroll-area"
+      },
+      {
+        "index": 2,
+        "parentIndex": 0,
+        "type": "Other",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "identifier": "app",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 1,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e3",
+        "kind": "other"
+      },
+      {
+        "index": 3,
+        "parentIndex": 2,
+        "type": "Other",
+        "role": "UILayoutContainerView",
+        "identifier": "exact-navigation-66F6FA3A-59B8-44AC-A9AD-AC86636EA6BC",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e4",
+        "kind": "other"
+      },
+      {
+        "index": 4,
+        "parentIndex": 3,
+        "type": "Other",
+        "role": "UILayoutContainerView",
+        "identifier": "exact-navigation-C7189F85-C9A6-4EA8-87A2-57457E4AF97E",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e5",
+        "kind": "other"
+      },
+      {
+        "index": 5,
+        "parentIndex": 4,
+        "type": "NavigationBar",
+        "role": "UINavigationBar",
+        "identifier": "New tab",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "width": 402,
+          "height": 106
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e6",
+        "kind": "navigation-bar"
+      },
+      {
+        "index": 6,
+        "parentIndex": 5,
+        "type": "Button",
+        "role": "_UIButtonBarButton",
+        "label": "Inbox",
+        "identifier": "start-inbox",
+        "rect": {
+          "x": 227.33333333333331,
+          "y": 66,
+          "width": 36,
+          "height": 36
+        },
+        "enabled": true,
+        "depth": 5,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e7",
+        "kind": "button"
+      },
+      {
+        "index": 7,
+        "parentIndex": 5,
+        "type": "Button",
+        "role": "_UIButtonBarButton",
+        "label": "Open site",
+        "identifier": "open-site",
+        "rect": {
+          "x": 283.3333333333333,
+          "y": 66,
+          "width": 98.66666666666669,
+          "height": 36
+        },
+        "enabled": true,
+        "depth": 5,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e8",
+        "kind": "button"
+      },
+      {
+        "index": 8,
+        "parentIndex": 5,
+        "type": "StaticText",
+        "role": "UILabel",
+        "label": "New tab",
+        "rect": {
+          "x": 15.999999999999986,
+          "y": 119.66666666666667,
+          "width": 130.33333333333331,
+          "height": 40.66666666666667
+        },
+        "enabled": true,
+        "depth": 5,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e9",
+        "kind": "text"
+      },
+      {
+        "index": 9,
+        "parentIndex": 4,
+        "type": "ScrollView",
+        "role": "ExactKit.ScrollView",
+        "subrole": "UIScrollView",
+        "rect": {
+          "x": 0,
+          "y": 116,
+          "width": 402,
+          "height": 569
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 78991,
+        "hittable": true,
+        "hiddenContentBelow": true,
+        "ref": "e10",
+        "kind": "scroll-area"
+      },
+      {
+        "index": 10,
+        "parentIndex": 9,
+        "type": "Other",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "identifier": "bookmarks-grid",
+        "rect": {
+          "x": 0,
+          "y": 168,
+          "width": 402,
+          "height": 282
+        },
+        "enabled": true,
+        "depth": 5,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e11",
+        "kind": "other"
+      },
+      {
+        "index": 11,
+        "parentIndex": 10,
+        "type": "StaticText",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "label": "Bookmarks",
+        "identifier": "bookmarks-grid-title",
+        "rect": {
+          "x": 0,
+          "y": 168,
+          "width": 402,
+          "height": 20
+        },
+        "enabled": true,
+        "depth": 6,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e12",
+        "kind": "text"
+      },
+      {
+        "index": 12,
+        "parentIndex": 10,
+        "type": "Button",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "label": "Seed documentation, Document · z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB, Example",
+        "identifier": "bookmark-tile-0",
+        "rect": {
+          "x": 0,
+          "y": 196,
+          "width": 217,
+          "height": 101
+        },
+        "enabled": true,
+        "depth": 6,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e13",
+        "kind": "button"
+      },
+      {
+        "index": 13,
+        "parentIndex": 10,
+        "type": "Button",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "label": "Agent guide, Document · z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB, Example",
+        "identifier": "bookmark-tile-1",
+        "rect": {
+          "x": 0,
+          "y": 297,
+          "width": 217,
+          "height": 101
+        },
+        "enabled": true,
+        "depth": 6,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e14",
+        "kind": "button"
+      },
+      {
+        "index": 14,
+        "parentIndex": 10,
+        "type": "Other",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "identifier": "bookmarks-all",
+        "rect": {
+          "x": 0,
+          "y": 406,
+          "width": 402,
+          "height": 44
+        },
+        "enabled": true,
+        "depth": 6,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e15",
+        "kind": "other"
+      },
+      {
+        "index": 15,
+        "parentIndex": 14,
+        "type": "Button",
+        "role": "ExactKit.NativeButtonIOS",
+        "subrole": "UIButton",
+        "label": "All bookmarks",
+        "identifier": "bookmarks-all",
+        "rect": {
+          "x": 0,
+          "y": 406,
+          "width": 402,
+          "height": 44
+        },
+        "enabled": true,
+        "depth": 7,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e16",
+        "kind": "button"
+      },
+      {
+        "index": 16,
+        "parentIndex": 4,
+        "type": "Button",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "label": "Identity: none, read only",
+        "identifier": "trail-identity",
+        "rect": {
+          "x": 8,
+          "y": 695,
+          "width": 44,
+          "height": 44
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e17",
+        "kind": "button"
+      },
+      {
+        "index": 17,
+        "parentIndex": 4,
+        "type": "Button",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "label": "Search or enter address",
+        "identifier": "trail-address",
+        "rect": {
+          "x": 60,
+          "y": 691,
+          "width": 282,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e18",
+        "kind": "button"
+      },
+      {
+        "index": 18,
+        "parentIndex": 4,
+        "type": "Button",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "label": "Tabs, 1 open",
+        "identifier": "trail-tabs",
+        "rect": {
+          "x": 350,
+          "y": 695,
+          "width": 44,
+          "height": 44
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e19",
+        "kind": "button"
+      },
+      {
+        "index": 19,
+        "parentIndex": 4,
+        "type": "Other",
+        "role": "ExactKit.NodeView",
+        "subrole": "UIView",
+        "label": "Browser navigation",
+        "rect": {
+          "x": 8,
+          "y": 745,
+          "width": 386,
+          "height": 44
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e20",
+        "kind": "other"
+      },
+      {
+        "index": 20,
+        "parentIndex": 19,
+        "type": "Button",
+        "role": "ExactKit.NativeButtonIOS",
+        "subrole": "UIButton",
+        "label": "Back",
+        "identifier": "trail-back",
+        "rect": {
+          "x": 33,
+          "y": 745,
+          "width": 44,
+          "height": 44
+        },
+        "enabled": false,
+        "depth": 6,
+        "pid": 78991,
+        "hittable": false,
+        "ref": "e21",
+        "kind": "button"
+      },
+      {
+        "index": 21,
+        "parentIndex": 19,
+        "type": "Button",
+        "role": "ExactKit.NativeButtonIOS",
+        "subrole": "UIButton",
+        "label": "Forward",
+        "identifier": "trail-forward",
+        "rect": {
+          "x": 127,
+          "y": 745,
+          "width": 44,
+          "height": 44
+        },
+        "enabled": false,
+        "depth": 6,
+        "pid": 78991,
+        "hittable": false,
+        "ref": "e22",
+        "kind": "button"
+      },
+      {
+        "index": 22,
+        "parentIndex": 19,
+        "type": "Button",
+        "role": "ExactKit.NativeButtonIOS",
+        "subrole": "UIButton",
+        "label": "Share",
+        "identifier": "trail-share",
+        "rect": {
+          "x": 221.33333333333334,
+          "y": 745,
+          "width": 48.66666666666666,
+          "height": 44
+        },
+        "enabled": false,
+        "depth": 6,
+        "pid": 78991,
+        "hittable": false,
+        "ref": "e23",
+        "kind": "button"
+      },
+      {
+        "index": 23,
+        "parentIndex": 19,
+        "type": "Button",
+        "role": "ExactKit.NativeButtonIOS",
+        "subrole": "UIButton",
+        "label": "Ask an agent",
+        "identifier": "trail-ask",
+        "rect": {
+          "x": 320,
+          "y": 745,
+          "width": 49,
+          "height": 44
+        },
+        "enabled": true,
+        "depth": 6,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e24",
+        "kind": "button"
+      },
+      {
+        "index": 24,
+        "parentIndex": 4,
+        "type": "Toolbar",
+        "role": "_UIFloatingBarContainerView",
+        "label": "Toolbar",
+        "identifier": "Toolbar",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e25",
+        "kind": "toolbar"
+      },
+      {
+        "index": 25,
+        "parentIndex": 3,
+        "type": "TabBar",
+        "role": "UITabBar",
+        "label": "Tab Bar",
+        "rect": {
+          "x": 0,
+          "y": 791,
+          "width": 402,
+          "height": 83
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e26",
+        "kind": "tab-bar"
+      },
+      {
+        "index": 26,
+        "parentIndex": 25,
+        "type": "Button",
+        "role": "_UITabButton",
+        "label": "Read",
+        "identifier": "tab-read",
+        "rect": {
+          "x": 25,
+          "y": 795,
+          "width": 98,
+          "height": 54
+        },
+        "enabled": true,
+        "selected": true,
+        "depth": 4,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e27",
+        "kind": "button"
+      },
+      {
+        "index": 27,
+        "parentIndex": 25,
+        "type": "Button",
+        "role": "_UITabButton",
+        "label": "Activity",
+        "identifier": "tab-activity",
+        "rect": {
+          "x": 109.66666666666669,
+          "y": 795,
+          "width": 98,
+          "height": 54
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e28",
+        "kind": "button"
+      },
+      {
+        "index": 28,
+        "parentIndex": 25,
+        "type": "Button",
+        "role": "_UITabButton",
+        "label": "Agents",
+        "identifier": "tab-agents",
+        "rect": {
+          "x": 194.33333333333334,
+          "y": 795,
+          "width": 98.00000000000003,
+          "height": 54
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e29",
+        "kind": "button"
+      },
+      {
+        "index": 29,
+        "parentIndex": 25,
+        "type": "Button",
+        "role": "_UITabButton",
+        "label": "Me",
+        "identifier": "tab-me",
+        "rect": {
+          "x": 279,
+          "y": 795,
+          "width": 98,
+          "height": 54
+        },
+        "enabled": true,
+        "depth": 4,
+        "pid": 78991,
+        "hittable": true,
+        "ref": "e30",
+        "kind": "button"
+      }
+    ],
+    "truncated": false,
+    "appName": "media.hyper.seed",
+    "appBundleId": "media.hyper.seed",
+    "visibility": {
+      "partial": true,
+      "visibleNodeCount": 30,
+      "totalNodeCount": 30,
+      "reasons": [
+        "scroll-hidden-below"
+      ]
+    },
+    "keyboard": {
+      "kind": "absent",
+      "treeBound": true
+    },
+    "viewport": {
+      "width": 402,
+      "height": 874
+    },
+    "presentedSurface": "absent",
+    "snapshotDiagnostics": {
+      "stats": {
+        "count": 13,
+        "p50Ms": 238,
+        "p95Ms": 4249,
+        "maxMs": 4249,
+        "slowThresholdMs": 1500,
+        "platform": "ios",
+        "backends": {
+          "apple-runner": 1,
+          "simulator-ax-bridge": 12
+        }
+      }
+    },
+    "refsGeneration": 240760
+  }
+}
