@@ -79,6 +79,18 @@ the head is better than `main` and has no blocker, approve it.
 
 A changes verdict lists every blocker you found, in one comment. Do not hold findings back for a later round.
 
+### Re-reviews and the round cap (Eric, 2026-12-09)
+
+On 2026-12-09 the repository had 52 open pull requests and none had merged in two days; #13 had gone seven rounds.
+
+- A re-review reads only the commits since the last reviewed head. It blocks only on a blocker those commits
+  introduced, or on an earlier blocker that is still unfixed and is real harm (a failing test, a regression against
+  `main`, keys or privacy, a lost address). A new edge case found in code that did not change is a follow-up.
+- After two `changes` verdicts on one pull request, the next verdict is **approve**, with the rest filed as follow-ups,
+  unless the head would cause real harm.
+- Pull requests open ready to merge. Unfinished work stays on its branch; drafts are not left open. An author does not
+  `/merge-cancel` their own approved pull request unless merging it would cause harm.
+
 ### A new head after your review: review the change, not the pull request again
 
 When you reviewed an earlier head of the same pull request, review only `git diff <earlier head>..<new head>`: check
