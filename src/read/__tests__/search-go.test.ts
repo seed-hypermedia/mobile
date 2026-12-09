@@ -177,6 +177,8 @@ const schemelessForms = [
   'bücher/', 'bücher/katalog', 'bücher/katalog?q=1', 'bücher#teil', 'bücher?q=1', 'café/menu du jour',
   'hyper.media', 'hyper.media/', 'hyper.media/a b?x#y', 'example.com?q=secret', 'a.b#frag', 'xn--bcher-kva.example/x',
   'localhost:4790', 'localhost:4790/', 'localhost:4790/page?q=1', 'example.com:8080/x', 'bücher.example/katalog',
+  'bücher。example/katalog?q=1', 'bücher．example#teil', 'bücher｡example/x', // internationalized dots
+  'cafe\u0301/menu', 'cafe\u0301.example/menu?q=1', 'cafe\u0301#carte', // a decomposed accent (NFD)
   'protocol', 'bücher', 'what?', 'c#', 'intranet?', 'intranet#',
 ]
 const intentionalWords = new Set(['protocol', 'bücher', 'what?', 'c#', 'intranet?', 'intranet#'])

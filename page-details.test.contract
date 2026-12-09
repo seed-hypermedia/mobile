@@ -443,6 +443,7 @@ test "details: a followed link that fails is shown as the not-loaded request, no
   clock data
   clock settle
   clock until state webFrameState == "loaded" within 15000
+  request POST "/web-fixture/follow" { }
   clock until state webFrameState == "failed" within 15000
   expect state webFrameRequested == "https://127.0.0.1:1/gone"
   tap "trail-address"
