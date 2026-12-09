@@ -83,24 +83,21 @@ A changes verdict lists every blocker you found, in one comment. Do not hold fin
 
 On 2026-12-09 the repository had 52 open pull requests and none had merged in two days; #13 had gone seven rounds.
 
-- A re-review reads only the commits since the last reviewed head. It blocks only on a blocker those commits
-  introduced, or on an earlier blocker that is still unfixed and is real harm (a failing test, a regression against
-  `main`, keys or privacy, a lost address). A new edge case found in code that did not change is a follow-up.
-- After two `changes` verdicts on one pull request, the next verdict is **approve**, with the rest filed as follow-ups,
-  unless the head would cause real harm.
+When you reviewed an earlier head of the same pull request, review `git diff <earlier head>..<new head>`: check that
+each blocker you raised is fixed and that the new code has no blocker of its own. A head that only merges `main` needs
+a look at the conflict resolutions and the tests, nothing more.
+
+- **Real harm always blocks.** Harm in the current head blocks on every round, wherever it came from and whenever you
+  noticed it: a failing test, a regression against `main`, keys, privacy or signing, a lost address. Give the evidence
+  (the file and line, the command and its output).
+- **Everything else is capped.** Other findings about code that did not change since your last review are follow-ups.
+  After two `changes` verdicts on one pull request, the next verdict is **approve** with the remaining findings filed
+  as follow-ups, unless the head would cause real harm.
+- **Approval needs tests on this head.** Run `bun run test`, `bun exact.mjs test web` and `test ios` for the contract
+  files the change touches (the whole iOS suite is not required), and approve only when they pass and there is no real
+  harm. Otherwise request changes and say exactly what must change.
 - Pull requests open ready to merge. Unfinished work stays on its branch; drafts are not left open. An author does not
   `/merge-cancel` their own approved pull request unless merging it would cause harm.
-
-### A new head after your review: review the change, not the pull request again
-
-When you reviewed an earlier head of the same pull request, review only `git diff <earlier head>..<new head>`: check
-that each blocker you raised is fixed and that the new code has no blocker of its own. Do not raise new findings about
-code you already reviewed unless they are blockers; file them as follow-ups. A head that only merges `main` needs a
-look at the conflict resolutions and the tests, nothing more. Run `bun run test`, `bun exact.mjs test web` and
-`test ios` for the contract files the change touches; the whole iOS suite is not required.
-
-Approve when there is no blocker and you ran the tests on this head. Otherwise request changes and say exactly what must
-change.
 
 ## The verdict comment
 
