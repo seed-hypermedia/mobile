@@ -137,6 +137,15 @@ shape AgentTimeline
   message: option<AgentChatRow>
   run: option<AgentRun>
 
+// What Ask may attach about the page on view (src/agents/sources.ts pageContext). `ok` false: nothing is attached.
+shape AgentPageContext
+  kind: string
+  address: string
+  label: string
+  lines: string
+  ok: bool
+  note: string
+
 shape AgentReply
   id: string
   command: string
@@ -520,9 +529,21 @@ component AgentSessionScreen
     follow: action
     // The identity that signs what this composer sends (desktop names it too).
     signer: string
-    // The page a new conversation is about ("" when none), attached as context to the first message.
+    // The page a new conversation is about ("" when none): its name, the exact address that the first message will
+    // carry as context (shown before Send), or a note when the page cannot be shared and nothing will be attached.
     about: string
+    aboutAddress: string
+    aboutNote: string
     clearAbout: action
+    // A conversation not started yet (Ask): the person picks the agent before Send (ask-about-this-page, "Agent
+    // choice"). destinationsState is "loading", "failed" or "ready".
+    drafting: bool
+    destinations: AgentListRow[]
+    destination: string
+    destinationsState: string
+    pickDestination: action
+    retryDestinations: action
+    setupAgent: action
   state composerFocused = false
   action focusComposer
     composerFocused = true
@@ -555,7 +576,38 @@ component AgentSessionScreen
       if ready
         // Keep the transcript inside the space between the native navigation bar and composer.
         column flex=1 min-height=0 overflow="hidden"
-          if transcript.length == 0
+          if drafting and transcript.length == 0
+            list id=`agents-destination-${eid}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+              testId="agents-destinations"
+              section
+                header
+                  text "Send to"
+                if destinationsState == "loading"
+                  text "Finding agents…" color="-exact-secondary-label" role="status" testId="agents-destinations-loading"
+                else if destinationsState == "failed"
+                  row gap=8 align-items="center"
+                    text "Couldn’t load agents" flex=1 color="-exact-secondary-label" role="alert"
+                      testId="agents-destinations-failed"
+                    button press=retryDestinations min-height=44 testId="agents-destinations-retry"
+                      text "Retry"
+                else if destinations.length == 0
+                  text "You have no agents yet." color="-exact-secondary-label" testId="agents-destinations-empty"
+                  button press=setupAgent min-height=44 testId="agents-destinations-setup"
+                    image "symbol:add"
+                    text "Create an agent" flex=1
+                else
+                  for a in destinations key = a.id
+                    button role="radio" aria-checked=(destination == a.id) press=pickDestination(a.id) min-height=44
+                      testId=`agents-destination-${a.id}`
+                      AgentMark(size=28)
+                      column flex=1 min-width=0 gap=2
+                        text a.name font="-exact-headline"
+                        text `${a.model} · ${a.provider}` font="-exact-footnote" color="-exact-secondary-label"
+                      if destination == a.id
+                        image "symbol:checkmark" color="brand" aria-label="Chosen"
+                footer
+                  text (destination == "" ? "Choose the agent this conversation goes to. Nothing is sent until you tap Send." : "Nothing is sent until you tap Send.")
+          else if transcript.length == 0
             column flex=1 min-height=0 justify-content="center"
               EmptyState(
                 symbol="symbol:messages",
@@ -640,13 +692,17 @@ component AgentSessionScreen
                 row flex=1 min-width=0 gap=6 align-items="center"
                   padding="4px 10px"
                   border-radius=12
-                  background-color="brand.subtle"
-                  image "symbol:document" color="brand" width=14 height=14 aria-label=""
-                  text `About ${about}` flex=1 min-width=0 font="-exact-footnote" color="-exact-label"
-                    overflow-wrap="break-word"
-                    testId="agents-about-title"
-                button press=clearAbout aria-label="Remove page" min-width=44 min-height=44 testId="agents-about-clear"
-                  image "symbol:close" color="-exact-secondary-label"
+                  background-color=(aboutNote == "" ? "brand.subtle" : "-exact-secondary-background")
+                  image (aboutNote == "" ? "symbol:document" : "symbol:info") color=(aboutNote == "" ? "brand" : "-exact-secondary-label") width=14 height=14 aria-label=""
+                  column flex=1 min-width=0 gap=2
+                    text `About: ${about}` font="-exact-footnote" color="-exact-label" overflow-wrap="break-word"
+                      testId="agents-about-title"
+                    text (aboutNote == "" ? aboutAddress : aboutNote) font="-exact-caption1" color="-exact-secondary-label"
+                      overflow-wrap="anywhere"
+                      testId="agents-about-address"
+                if aboutNote == ""
+                  button press=clearAbout aria-label="Remove page context" min-width=44 min-height=44 testId="agents-about-clear"
+                    image "symbol:close" color="-exact-secondary-label"
             row align-items="flex-end"
               margin="6px 12px"
               padding="0 4px 0 12px"
@@ -672,7 +728,7 @@ component AgentSessionScreen
                 outline="none"
                 background-color="transparent"
               button press=send
-                disabled=(draft.trim() == "" or sending)
+                disabled=(draft.trim() == "" or sending or (drafting and destination == ""))
                 buttonStyle="filled"
                 margin="4px 0"
                 retainFocus=true

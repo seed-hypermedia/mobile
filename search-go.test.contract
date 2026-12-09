@@ -91,7 +91,7 @@ test "search: bookmarks that match come first, and Enter opens the first one"
   expect state trail.kind == "seed"
   expect state trail.url == "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/agent/guide"
 
-test "search: with no identity, Ask opens Agents with the question kept for the composer"
+test "search: Ask opens Agents with the question kept for the composer"
   clock data
   clock settle
   tap "trail-address"
@@ -257,11 +257,8 @@ test "search: an Ask question written by one identity is not shown to another"
   type "site-url" "what changed in the protocol"
   tap "search-ask"
   clock settle
-  // With an identity, Ask sends at once and opens the new conversation; a failed send keeps the text in its composer.
-  expect state agentsDrafting == true
+  expect text "agents-ask-text" == "“what changed in the protocol”"
   expect state agentsDraft == "what changed in the protocol"
-  back
-  clock settle
   tap "agents-done"
   clock settle
   tap "trail-identity"
