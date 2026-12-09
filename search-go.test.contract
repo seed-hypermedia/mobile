@@ -421,6 +421,22 @@ test "search: single-label and internationalized hosts with a path keep Open and
   expect tree has "site-url-browse"
   expect tree missing "search-network"
   expect state readSearch.hits == []
+  type "site-url" "bücher。fixture/x?q=1"
+  clock data
+  clock settle
+  expect state readSearch.kind == "address"
+  expect tree has "site-url-open"
+  expect tree has "site-url-browse"
+  expect tree missing "search-network"
+  expect state readSearch.hits == []
+  type "site-url" "café/fixture"
+  clock data
+  clock settle
+  expect state readSearch.kind == "address"
+  expect tree has "site-url-open"
+  expect tree has "site-url-browse"
+  expect tree missing "search-network"
+  expect state readSearch.hits == []
   type "site-url" "fixture"
   clock data
   clock settle

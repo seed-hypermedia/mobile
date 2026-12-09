@@ -81,6 +81,7 @@ shape DocPage
   bookmarkUrl: string
   version: string
   shareUrl: string
+  shareAsUrl: bool
   appPages: bool
   unlistedPages: DocItem[]
   siteName: string
@@ -377,13 +378,14 @@ component DocDiscussionSlot
     discussNow: number
     discussUtc: number
   props
+    server: string
     eid: string
     uid: string
     path: string
     active: bool
   view
     column testId=tid(active, "doc-discussion-slot")
-      DiscussSection(uid=uid, path=path, active=active, discussions=discussions, now=discussNow, utc=discussUtc)
+      DiscussSection(server=server, uid=uid, path=path, active=active, discussions=discussions, now=discussNow, utc=discussUtc)
 
 component DocScreen
   inject
@@ -401,6 +403,7 @@ component DocScreen
     home: bool
     active: bool
     docs: DocPage[]
+    origin: string
     loading: bool
     retry: action
     refresh: action
@@ -414,7 +417,7 @@ component DocScreen
     restoreY: number
     busyComments: bool
     follow: action
-  derive page = match first(docs.filter(d => d.ref == ref)) { case some(d) => d, case none => DocPage(publicationKind="", ref="", server="", uid="", path="", title="", summary="", icon="", error="", authors=[], date="", at=0, blocks=[], children=[], dirHref="", bookmarkUrl="", exactUrl="", version="", shareUrl="", appPages=false, unlistedPages=[], siteName="", siteIcon="") }
+  derive page = match first(docs.filter(d => d.ref == ref and d.server == origin)) { case some(d) => d, case none => DocPage(publicationKind="", ref="", server="", uid="", path="", title="", summary="", icon="", error="", authors=[], date="", at=0, blocks=[], children=[], dirHref="", bookmarkUrl="", exactUrl="", version="", shareUrl="", shareAsUrl=false, appPages=false, unlistedPages=[], siteName="", siteIcon="") }
   derive loaded = page.ref == ref and page.error == "" and page.uid != ""
   derive title = (page.title != "" ? page.title : (home ? "Seed" : "Document"))
   // Reading polish: once a page has loaded, the bar is a thin site row (the site's name, inline) and the page draws its
@@ -422,10 +425,10 @@ component DocScreen
   // bar's large title.
   derive titleInPage = loaded and not page.appPages and not home
   derive siteLabel = page.siteName != "" ? page.siteName : trailHost(page.server)
-  derive commentCount = match first(discussions.filter(d => d.uid == page.uid and d.path == page.path)) { case some(d) => d.count, case none => 0 }
-  derive blockThreads = match first(discussions.filter(d => d.uid == page.uid and d.path == page.path and d.error == "")) { case some(d) => d.threads.filter(t => t.block != ""), case none => [] }
+  derive commentCount = match first(discussions.filter(d => d.server == page.server and d.uid == page.uid and d.path == page.path)) { case some(d) => d.count, case none => 0 }
+  derive blockThreads = match first(discussions.filter(d => d.server == page.server and d.uid == page.uid and d.path == page.path and d.error == "")) { case some(d) => d.threads.filter(t => t.block != ""), case none => [] }
   derive versionLabel = active and trailVersion > 0 ? `v${trailVersion}` : ""
-  derive bookmarkComments = busyComments ? -1 : match first(discussions.filter(d => d.uid == page.uid and d.path == page.path and d.error == "")) { case some(d) => d.count, case none => -1 }
+  derive bookmarkComments = busyComments ? -1 : match first(discussions.filter(d => d.server == page.server and d.uid == page.uid and d.path == page.path and d.error == "")) { case some(d) => d.count, case none => -1 }
   action toggleCurrent
     toggleBookmark(page.bookmarkUrl, title, page.version, bookmarkComments, page.at)
   state aimedBlock = ""
@@ -439,7 +442,7 @@ component DocScreen
       trailScrolled(token, y)
   action shareDoc
     // Exact accepts only absolute HTTP(S) in url. Pass hm:// and bare-site addresses verbatim as a single text item.
-    if page.shareUrl.toLowerCase().startsWith("https://") or page.shareUrl.toLowerCase().startsWith("http://")
+    if page.shareAsUrl
       share(title=page.title, url=page.shareUrl)
     else
       share(title=page.title, text=page.shareUrl)
@@ -464,7 +467,7 @@ component DocScreen
             image "symbol:messages" color="-exact-label"
             if commentCount > 0
               text `${commentCount}` font="-exact-footnote" color="-exact-label" font-variant-numeric="tabular-nums"
-      list id=`content-${eid}` scroll=scrolled scrollTop=(loaded ? max(0, restoreY) : 0) appearance="none" refresh=refresh refreshing=(loading and loaded) flex=1 min-height=0 testId=tid(active, "doc-content")
+      list id=`content-${eid}` scroll=scrolled scrollTop=(loaded ? max(0, restoreY) : 0) appearance="none" refresh=refresh refreshing=(active and loading and loaded) flex=1 min-height=0 testId=tid(active, "doc-content")
         if home
           BookmarksGrid(eid=eid, active=active, items=readShelfItems, open=openBookmark, remove=removeBookmark, all=allBookmarks)
         if not loaded
@@ -479,7 +482,8 @@ component DocScreen
               StatusLine(message=page.error, retry=retry)
               text (ref.startsWith("bookmark:") ? "Retry this address, or go back to your bookmarks." : (page.shareUrl != "" ? page.shareUrl : "Check your connection, then try again.")) font="-exact-footnote" color="-exact-secondary-label" overflow-wrap="anywhere" text-align="center" align-self="stretch" testId=tid(active, "doc-error")
             else
-              progress aria-label="Loading" testId=tid(active, "doc-loading")
+              if active
+                progress aria-label="Loading" testId=tid(active, "doc-loading")
         else if page.appPages
           column padding=20 gap=8 max-width="40rem" width="100%" box-sizing="border-box" align-self="center"
             text title role="heading" aria-level=1 font="-exact-large-title" font-weight=800 letter-spacing=-0.8 line-height=1.08 color="-exact-label" testId=tid(active, "doc-title")
@@ -545,7 +549,7 @@ component DocScreen
                   column border-top-style=(j == 0 ? "none" : "solid") border-top-width=1 border-color="-exact-separator"
                     DocItemRow(item=c, testId=tid(active, `child-${j}`))
           column padding="24px 20px 40px 20px" max-width="40rem" width="100%" box-sizing="border-box" align-self="center"
-            DocDiscussionSlot(eid=eid, uid=page.uid, path=page.path, active=active)
+            DocDiscussionSlot(server=page.server, eid=eid, uid=page.uid, path=page.path, active=active)
 
       column id=`block-bookmark-${eid}` popover="auto" role="menu"
         button press=toggleBlock disabled=(not readShelfReady or bookmarkBlockUrl == "") popovertarget=`block-bookmark-${eid}` popovertargetaction="hide" testId=tid(active, "block-bookmark-toggle")
@@ -596,7 +600,8 @@ component DirectoryScreen
       list id=`dir-${eid}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0 testId=tid(active, "directory-list")
         if not mine or (loading and dir.items.length == 0 and dir.error == "")
           section
-            progress aria-label="Loading" testId=tid(active, "directory-loading")
+            if active
+              progress aria-label="Loading" testId=tid(active, "directory-loading")
         else
           if dir.error != ""
             section
@@ -643,7 +648,8 @@ component AuthorScreen
       list id=`author-${eid}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
         if p.uid == ""
           section
-            progress aria-label="Loading" testId=tid(active, "author-loading")
+            if active
+              progress aria-label="Loading" testId=tid(active, "author-loading")
         else
           section
             row gap=12 align-items="center" padding-top=8 padding-bottom=8
