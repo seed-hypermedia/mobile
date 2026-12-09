@@ -14,6 +14,19 @@
  */
 export type InputKind = '' | 'link' | 'address' | 'host' | 'words'
 
+/**
+ * The hostname Browse would open for schemeless `value`: the same URL parsing and hostname normalization as
+ * open-site.ts (`new URL('https://' + value)`, after NFC), so an internationalized dot (。．｡), a decomposed accent or
+ * an IDNA label is read exactly as Browse reads it. Null when Browse could not parse it.
+ */
+function browseHost(value: string): string | null {
+  try {
+    return new URL(`https://${value.normalize('NFC')}`).hostname || null
+  } catch {
+    return null
+  }
+}
+
 /** Classifies trimmed typed text; see InputKind. */
 export function inputKind(input: string): InputKind {
   const value = input.trim()
@@ -22,12 +35,14 @@ export function inputKind(input: string): InputKind {
   const cut = Math.min(...['/', '?', '#'].map((c) => value.indexOf(c)).filter((i) => i >= 0), value.length)
   const host = value.slice(0, cut)
   if (host === '' || /\s/.test(host)) return 'words'
-  if (host.includes('.') || host.includes(':')) return cut === value.length && !host.includes(':') ? 'host' : 'address'
+  const hostname = browseHost(value)
+  if (!hostname) return 'words'
+  // A dotted host as Browse normalizes it (hyper.media, bücher。example, café.example), or any host with a port.
+  if (hostname.includes('.') || host.includes(':')) return cut === value.length && !host.includes(':') ? 'host' : 'address'
   // A single-label host: followed by a path (a `/`, even with nothing after it), or by a non-empty query or fragment.
-  // A bare trailing `?` or `#` ends a word ("what?", "c#").
+  // A bare trailing `?` or `#` ends a word ("what?", "c#"); one word alone is words.
   const qualified = value[cut] === '/' || cut < value.length - 1
-  if (cut < value.length && qualified && /^[\p{L}\p{N}_-]+$/u.test(host)) return 'address'
-  return 'words'
+  return cut < value.length && qualified ? 'address' : 'words'
 }
 
 /** Whether the kind is offered Open (and, for a schemeless or web link, Browse). */
