@@ -626,6 +626,14 @@ component App
     webFrameCommitted = committed
     webFrameState = state
     webFrameRequested = requested
+  // One Share for a Seed page, used by the toolbar and Page details alike. Exact accepts only an absolute, escaped
+  // HTTP(S) address in `url` (#9's exact-address rule, DocPage.shareAsUrl); anything else (an hm:// link, a bare site,
+  // an unescaped gateway range) is shared verbatim as a single text item.
+  action readShareDoc(title: string, address: string, asUrl: bool)
+    if asUrl
+      share(title=title, url=address)
+    else
+      share(title=title, text=address)
   action webNoticeDismiss(site: string)
     if not webNoticeSeen.includes(site)
       webNoticeSeen = webNoticeSeen.concat([site]).slice(-200)
@@ -1400,6 +1408,7 @@ component App
     webNoticeDismiss
     webFrameReport
     readBlockCites
+    readShareDoc
     trailVersion
     browserOpen
     browserAccountName = discussAccountName
