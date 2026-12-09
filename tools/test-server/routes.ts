@@ -30,6 +30,7 @@ let read15Started = false
 let read15Before = [read15.snapshot(), read15Secondary.snapshot()]
 
 let bookmarkInfoReads = 0
+let followLink = false
 
 async function route(req: Request): Promise<Response> {
   const url = new URL(req.url)
@@ -83,14 +84,21 @@ async function route(req: Request): Promise<Response> {
     const res = await handler(req)
     if (res) return res
   }
-  // A web page that follows a link to an address that cannot load, once it has loaded itself (page-details' failed
-  // followed-link case). The link is followed by the page, as a person's tap would be, not by the app.
-  if (req.method === 'GET' && url.pathname === '/web-fixture/link-fails')
+  // A web page that follows a link to an address that cannot load (page-details' failed followed-link case). The page
+  // follows it, as a person's tap would, only once the test has seen it loaded and says so
+  // (`request POST "/web-fixture/follow"`); until then it only asks.
+  if (req.method === 'GET' && url.pathname === '/web-fixture/link-fails') {
+    followLink = false
     return new Response(
       '<!doctype html><title>Link fixture</title><h1>Link fixture</h1><a id="gone" href="https://127.0.0.1:1/gone">Gone</a>' +
-        "<script>addEventListener('load', () => setTimeout(() => document.getElementById('gone').click(), 300))</script>",
+        "<script>const ask = setInterval(async () => { const r = await fetch('/web-fixture/follow'); if ((await r.json()).follow) { clearInterval(ask); document.getElementById('gone').click() } }, 100)</script>",
       {headers: {'Content-Type': 'text/html; charset=utf-8'}},
     )
+  }
+  if (url.pathname === '/web-fixture/follow') {
+    if (req.method === 'POST') followLink = true
+    return Response.json({follow: followLink})
+  }
   if (url.pathname.startsWith('/dev/'))
     return forward(req, MOCK_AGENTS_URL.replace(/\/$/, '') + url.pathname + url.search)
   if (url.pathname === '/hm/api/config') {
