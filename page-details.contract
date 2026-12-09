@@ -64,6 +64,7 @@ component PageDetailsScreen
     counts: Interactions
     countsLoading: bool
   inject
+    readShareDoc: action
     trail: TrailView
     readSavedUrls: string[]
     readShelfReady: bool
@@ -106,10 +107,8 @@ component PageDetailsScreen
       if webLoaded
         share(url=webCommitted)
     else if canShare
-      if shareUrl.toLowerCase().startsWith("https://") or shareUrl.toLowerCase().startsWith("http://")
-        share(title=title, url=shareUrl)
-      else
-        share(title=title, text=shareUrl)
+      // The toolbar's own Share (app.contract readShareDoc): an unescaped gateway range goes as verbatim text.
+      readShareDoc(page.title, shareUrl, page.shareAsUrl)
   action pin
     if ready and details.pinUrl != ""
       copyText(details.pinUrl)

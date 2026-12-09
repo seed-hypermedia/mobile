@@ -390,6 +390,7 @@ component DocDiscussionSlot
 component DocScreen
   inject
     trailScrolled: action
+    readShareDoc: action
     readShelfReady: bool
     readShelfItems: BookmarkItem[]
     readSavedUrls: string[]
@@ -441,11 +442,8 @@ component DocScreen
     if active and loaded and token != ""
       trailScrolled(token, y)
   action shareDoc
-    // Exact accepts only absolute HTTP(S) in url. Pass hm:// and bare-site addresses verbatim as a single text item.
-    if page.shareAsUrl
-      share(title=page.title, url=page.shareUrl)
-    else
-      share(title=page.title, text=page.shareUrl)
+    // app.contract's readShareDoc: the one Share for a Seed page (page.shareAsUrl decides url or verbatim text).
+    readShareDoc(page.title, page.shareUrl, page.shareAsUrl)
   view
     column navigationKey=eid navigationScroll=`content-${eid}` position="absolute" inset=0 display="flex" flex-direction="column"
       // The thin site row (Seed Browser direction, "A Seed page"): the site's mark and name, then Directory and
