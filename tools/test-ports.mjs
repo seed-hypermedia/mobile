@@ -6,8 +6,8 @@
 //   EXACT_FIXTURE_PORT_BASE=4800 bun tools/test-ports.mjs ios --sim <udid> 'read*.test.contract' agents.test.contract
 //
 // The fixtures have four fixed ports: the combined test server (4790), READ15's two sites (4791, 4792) and the mock
-// agents server (3068). A run takes a block of ports from a base: EXACT_FIXTURE_PORT_BASE, else the first free block
-// from 4800 in steps of ten. It holds the block until it exits by listening on the block's claim port (base + 9), so two
+// agents server (3068). A run takes a block of ports from a base on a grid of ten (4800, 4810 …):
+// EXACT_FIXTURE_PORT_BASE, else the first free block from 4800. It holds the block until it exits by listening on the block's claim port (base + 9), so two
 // runs started at once never share a block, whichever worktree they run in, and a run that dies frees it at once.
 // The app is built with that run's origins (app.ts's SEED_TEST_SERVER and SEED_AGENTS_MOCK settings), the test server
 // listens there (Exact passes it PORT and the settings), and the test files Exact would run are copied to
@@ -25,6 +25,15 @@ const app = resolve(import.meta.dir, '..')
 export const FIXED_PORTS = [4790, 4791, 4792, 3068]
 /** The port in a block that its holder listens on for as long as it runs. */
 export const CLAIM_OFFSET = 9
+/** Blocks sit on a grid of this many ports (4790, 4800, 4810 …), so two blocks never share a port. */
+export const BLOCK = 10
+
+/** Refuses a base off the grid: blocks at 4800 and 4801 would share three fixture ports under different claims. */
+export function checkBase(base) {
+  if (!Number.isInteger(base) || base < 1024 || base > 65535 - CLAIM_OFFSET || base % BLOCK !== 0)
+    throw new Error(`test-ports: a port base must be a multiple of ${BLOCK} from 1030 to ${65530 - BLOCK}, such as 4800, not ${base}`)
+  return base
+}
 
 /** A listener on 127.0.0.1:`port`, or null when something already listens there. */
 const listen = (port) =>
@@ -40,6 +49,7 @@ const listen = (port) =>
  * taken.
  */
 export async function claimBlock(base) {
+  checkBase(base)
   const claim = await listen(base + CLAIM_OFFSET)
   if (!claim) return null
   const probes = await Promise.all([0, 1, 2, 3].map((i) => listen(base + i)))
@@ -51,7 +61,7 @@ export async function claimBlock(base) {
 
 /** The first block from `start`, in steps of ten, that this process could claim, and its claim. */
 export async function claimFreeBlock(start = 4800, end = 5800) {
-  for (let base = start; base < end; base += 10) {
+  for (let base = checkBase(start); base < end; base += BLOCK) {
     const claim = await claimBlock(base)
     if (claim) return {base, claim}
   }
@@ -106,9 +116,7 @@ export function movePorts(text, base) {
 
 if (import.meta.main) {
   const said = process.env.EXACT_FIXTURE_PORT_BASE
-  const given = said ? Number(said) : null
-  if (said && (!Number.isInteger(given) || given < 1024 || given > 65526))
-    throw new Error(`test-ports: EXACT_FIXTURE_PORT_BASE must be a port from 1024 to 65526, not ${said}`)
+  const given = said ? checkBase(Number(said)) : null
   const fixed = given === FIXED_PORTS[0]
   let args = process.argv.slice(2)
   let base = FIXED_PORTS[0]

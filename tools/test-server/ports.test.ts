@@ -51,6 +51,25 @@ test('a block this process holds is not claimed again until it is given back', a
   second.claim.close()
 })
 
+// Ion's review of 144abc4: claimBlock(32000) and claimBlock(32001) both succeeded while sharing ports 32001–32003.
+// Bases sit on a grid of ten, so two blocks never overlap; one off the grid is refused, from code and from the env.
+test('a base off the grid of ten is refused, so overlapping blocks cannot both be claimed', async () => {
+  const base = 32000 + 10 * Math.floor(Math.random() * 200)
+  const held = await claimBlock(base)
+  expect(held).not.toBeNull()
+  for (const overlapping of [base + 1, base + 3, base - 7]) await expect(claimBlock(overlapping)).rejects.toThrow('a multiple of 10')
+  const next = await claimBlock(base + 10)
+  expect(next).not.toBeNull()
+  next!.close()
+  held!.close()
+  const run = Bun.spawnSync([process.execPath, resolve(import.meta.dir, '../test-ports.mjs'), 'web'], {
+    env: {...process.env, EXACT_FIXTURE_PORT_BASE: String(base + 1)},
+    stderr: 'pipe',
+  })
+  expect(run.exitCode).not.toBe(0)
+  expect(run.stderr.toString()).toContain(`a multiple of 10 from 1030 to 65520, such as 4800, not ${base + 1}`)
+})
+
 // The wrapper rewrites exactly the files `exact.mjs test` would run for the same arguments.
 function fixtureApp() {
   const dir = mkdtempSync(join(tmpdir(), 'test-ports-'))
