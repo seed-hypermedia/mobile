@@ -2,7 +2,7 @@ use TrailView, TrailTabsScreen, TrailBar, trailFold from "./trail-browser.contra
 // Seed on Exact: the root. Routes, tabs, and every resource/mutation (Exact allows them only here).
 // OWNERSHIP: the lead owns this file. Each package edits ONLY inside its own `// >>> pkg:<name>` … `// <<< pkg:<name>`
 // blocks (there is one in the component's declarations, one in actions, one in the view's route switch).
-use BookmarkItem, BookmarksScreen from "./bookmarks.contract"
+use BookmarkItem, BookmarkSiteMark, BookmarksScreen, bmMarked from "./bookmarks.contract"
 use StartPage from "./start.contract"
 use Avatar, StatusLine from "./ui.contract"
 use ReadOpenReply, DocScreen, DirectoryScreen, AuthorScreen, DocPage, DirPage, AuthorPage, Interactions, BlockCites from "./read.contract"
@@ -49,8 +49,13 @@ shape BookmarkShelf
   eligible: SavedBookmark[]
   seen: BookmarkSeen[]
   saved: string[]
+  sites: string[]
   details: BookmarkDetail[]
   contexts: BookmarkContext[]
+shape BookmarkMarks
+  server: string
+  uids: string[]
+  marks: BookmarkSiteMark[]
 shape BookmarkContext
   url: string
   server: string
@@ -233,7 +238,10 @@ component App
   derive readOnShelf = readShelfReady and ((trailVisible and trail.kind == "") or top(nav).name == "bookmarks")
   resource readCounts = readBookmarkCounts(server, currentAccount, (readOnShelf ? readShelf.eligible : []), (readOnShelf ? readShelf.seen : []), readEpoch, (readOnShelf ? readShelf.items : [])) as shape BookmarkCounts else empty()
   derive readLiveCounts = readOnShelf and not pending(readCounts) and not failed(readCounts) and readCounts.server == server and readCounts.owner == currentAccount and readCounts.epoch == readEpoch
-  derive readShelfItems = readShelfReady ? (readLiveCounts ? readCounts.items : readShelf.items) : []
+  // Site names and icons come apart from the counts, so a slow site never holds back a checked count.
+  resource readMarks = readBookmarkMarks(server, (readOnShelf ? readShelf.sites : [])) as shape BookmarkMarks else empty()
+  derive readSiteMarks = not failed(readMarks) and readMarks.server == server ? readMarks.marks : []
+  derive readShelfItems = readShelfReady ? (readLiveCounts ? readCounts.items : readShelf.items).map(b => bmMarked(b, readSiteMarks)) : []
   // Change awareness: Seed bookmarks with something new since they were last opened, newest change first.
   derive readChangedItems = sortBy(readShelfItems.filter(b => b.kind == "Doc" and b.count > 0), b => 0 - b.changedAt)
   derive readChangesChecked = readLiveCounts and readShelf.eligible.length > 0 and readCounts.checked == readShelf.eligible.length
@@ -296,7 +304,7 @@ component App
   // Start shows the unread replies and mentions and the bell's count (seed-browser.md, Start), so the Inbox is
   // asked while an identity is on Start too, on the same minute clock.
   derive activityOnStart = currentAccount != "" and trailVisible and trail.kind == ""
-  derive startReplies = activityOnStart and activityReady and activityData.available ? activityData.days.map(d => d.rows).flat().filter(r => r.unread).slice(0, 3) : []
+  derive startReplies = activityOnStart and activityReady and activityData.available ? activityData.days.map(d => d.rows).flat().filter(r => r.unread and (r.reason == "reply" or r.reason == "mention")).slice(0, 3) : []
   task activityWake when activityActive or activityOnStart key = `${server}|${currentAccount}|${activityActive}`
     after(1, activityAsk)
   task activitySleep when not activityActive and not activityOnStart and activityAskAt > 0

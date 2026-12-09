@@ -14,6 +14,17 @@ import {api} from './client'
 import {threadHref} from '../discuss/logic'
 import {loadBookmarkChanges, person} from './load'
 import {readBookmarkChanges} from './sources'
+import {parseSeedAddress} from './address'
+
+/** What part of a Seed page a bookmark keeps, by the address grammar: a block or range, a pinned version, or the
+ * page itself (""). `?v=…&l` follows the latest, so it is not a fixed version. Web addresses are never scoped. */
+export function bookmarkScope(url: string): '' | 'block' | 'version' {
+  if (!url.startsWith('hm://')) return ''
+  const address = parseSeedAddress(url)
+  if (address.kind !== 'seed') return ''
+  if (address.fragment) return 'block'
+  return 'version' in address.target && address.target.version.kind === 'pinned' ? 'version' : ''
+}
 
 export function bookmarkShelf(owner: string, saved: Bookmark[], hidden: string[]) {
   const hiddenUrls = new Set(hidden)
@@ -33,6 +44,8 @@ export function bookmarkShelf(owner: string, saved: Bookmark[], hidden: string[]
           origin: item.url.startsWith('hm://') ? shortId(new URL(item.url).host) : new URL(item.url).host,
           site: '',
           icon: '',
+          siteId: item.url.startsWith('hm://') ? new URL(item.url).host : '',
+          scope: bookmarkScope(item.url),
           example: !savedUrls.has(item.url),
           count: 0,
           countLabel: '',
@@ -45,12 +58,26 @@ export function bookmarkShelf(owner: string, saved: Bookmark[], hidden: string[]
 
 type SiteMark = {name: string; icon: string}
 const siteMarks = new Map<string, SiteMark>()
+const siteMarksInFlight = new Map<string, Promise<SiteMark | null>>()
+/** At most this many sites are looked up per shelf, four at a time; the rest keep their short id. */
+const MARK_LIMIT = 24
+const MARK_WORKERS = 4
 
-/** A Seed space's mark: its home document's name and icon (a site's), else its account profile's. Null when unnamed. */
-async function siteMark(server: string, uid: string): Promise<SiteMark | null> {
+/** A Seed space's mark, once per server and account even while several shelves ask (in-flight lookups are shared). */
+function siteMark(server: string, uid: string): Promise<SiteMark | null> {
   const key = `${server}|${uid}`
   const hit = siteMarks.get(key)
-  if (hit) return hit
+  if (hit) return Promise.resolve(hit)
+  let pending = siteMarksInFlight.get(key)
+  if (!pending) {
+    pending = lookupSiteMark(server, uid, key).finally(() => siteMarksInFlight.delete(key))
+    siteMarksInFlight.set(key, pending)
+  }
+  return pending
+}
+
+/** Its home document's name and icon (a site's), else its account profile's. Null when unnamed. */
+async function lookupSiteMark(server: string, uid: string, key: string): Promise<SiteMark | null> {
   const home = await api(server, 'ResourceMetadata', {id: hmUrl(uid)}).catch(() => null)
   let name = String(home?.metadata?.name ?? '').trim()
   let icon = mediaUrl(server, home?.metadata?.icon, 'S')
@@ -65,6 +92,22 @@ async function siteMark(server: string, uid: string): Promise<SiteMark | null> {
   return mark
 }
 
+/** Names and icons for the shelf's Seed sites. A separate source from the counts, so a slow site never holds back
+ * a finished count; each mark replaces only its own bookmarks' short id. */
+async function bookmarkMarks(server: string, uids: string[]) {
+  const unique = [...new Set(uids)].slice(0, MARK_LIMIT)
+  const queue = [...unique]
+  const marks: {uid: string; name: string; icon: string}[] = []
+  async function worker() {
+    for (let uid = queue.shift(); uid !== undefined; uid = queue.shift()) {
+      const mark = await siteMark(server, uid).catch(() => null)
+      if (mark) marks.push({uid, ...mark})
+    }
+  }
+  await Promise.all(Array.from({length: Math.min(MARK_WORKERS, queue.length)}, worker))
+  return {server, uids: unique, marks: unique.flatMap((uid) => marks.filter((m) => m.uid === uid))}
+}
+
 async function bookmarkCounts(
   server: string,
   owner: string,
@@ -73,13 +116,7 @@ async function bookmarkCounts(
   epoch: number,
   rows: Result<'readBookmarkShelf'>['items'],
 ) {
-  // The site's name and icon draw each Seed bookmark's mark and replace the account id in its detail line.
-  const uids = [...new Set(rows.filter((r) => r.url.startsWith('hm://')).map((r) => new URL(r.url).host))]
-  const [results, marks] = await Promise.all([
-    readBookmarkChanges([server, items, epoch]),
-    Promise.all(uids.map((uid) => siteMark(server, uid).catch(() => null))),
-  ])
-  const sites = new Map(uids.flatMap((uid, i) => (marks[i] ? [[uid, marks[i]!] as const] : [])))
+  const results = await readBookmarkChanges([server, items, epoch])
   const baseline = new Map(seen.map((s) => [s.url, s]))
   const checks = new Map(results.map((r) => [r.url, r]))
   return {
@@ -89,9 +126,7 @@ async function bookmarkCounts(
     // Only a bookmark that was actually compared counts: a successful check AND a baseline to compare it with. One
     // saved while offline has no baseline (until it is opened and acknowledged), so it never makes "Nothing new" true.
     checked: results.filter((r) => r.ok && baseline.has(r.url)).length,
-    items: rows.map((row) => {
-      const site = row.url.startsWith('hm://') ? sites.get(new URL(row.url).host) : undefined
-      const item = site ? {...row, origin: site.name, site: site.name, icon: site.icon} : row
+    items: rows.map((item) => {
       const s = baseline.get(item.url),
         r = checks.get(item.url)
       const count = bookmarkCount(item, s, r)
@@ -160,10 +195,13 @@ export const bookmarkSources: Partial<Sources> = {
         .map((b) => ({url: b.url, title: b.title ?? ''})),
       seen: bucket.seen,
       saved: bucket.items.map((b) => b.url),
+      // The Seed accounts whose names and icons draw the shelf's marks (readBookmarkMarks).
+      sites: [...new Set(visible.items.flatMap((item) => (item.siteId ? [item.siteId] : [])))],
     }
   },
   readBookmarkCounts: ([server, owner, items, seen, epoch, rows]) =>
     bookmarkCounts(server, owner, items, seen, epoch, rows),
+  readBookmarkMarks: ([server, uids]) => bookmarkMarks(server, uids),
   // One queued mutation serializes read/modify/write across owners, including deletion of an identity.
   readBookmarkWrite: async (
     [server, owner, op, url, title, version, comments, changeTime, commentId, targetUrl, authorAccountId],

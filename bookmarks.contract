@@ -16,20 +16,33 @@ shape BookmarkItem
   // The Seed site's (account's) name and icon image, once the shelf check has looked them up; "" until then and for web.
   site: string
   icon: string
+  // The Seed account the bookmark lives in ("" for web), which the shelf's site marks are looked up by.
+  siteId: string
+  // What part of a Seed page it keeps, parsed from its address: "block", "version" (a pinned one) or "".
+  scope: string
+
+// A Seed site's name and icon (readBookmarkMarks), looked up apart from the change counts.
+shape BookmarkSiteMark
+  uid: string
+  name: string
+  icon: string
 
 fn bmId(active: bool, name: string): string = active ? name : ""
 fn bmTitle(item: BookmarkItem): string = item.title == "" ? item.url : item.title
 fn bmGroup(kind: string): string = kind == "Doc" ? "Docs" : (kind == "Person" ? "People" : (kind == "Comment" ? "Comments" : (kind == "Agent" ? "Agents" : "Web")))
 // The row's second line names where the bookmark lives (seed-browser.md, Bookmarks): the site's name, or the web
 // host. A Seed address with no looked-up name shows the account's short id, never the whole id.
-fn bmDetail(item: BookmarkItem): string = item.kind == "Web" or item.kind == "Doc" ? (item.url.includes("?v=") ? `A fixed version · ${item.origin}` : (item.url.includes("#") ? `Block in ${item.origin}` : item.origin)) : (item.kind == "Person" ? "Profile" : item.kind) + (item.origin == "" ? "" : ` · ${item.origin}`)
+// A web bookmark shows its host only; a Seed one says when it keeps a block or a pinned version (its parsed scope).
+fn bmDetail(item: BookmarkItem): string = item.kind == "Web" ? item.origin : (item.kind == "Doc" ? (item.scope == "block" ? `Block in ${item.origin}` : (item.scope == "version" ? `A fixed version · ${item.origin}` : item.origin)) : (item.kind == "Person" ? "Profile" : item.kind) + (item.origin == "" ? "" : ` · ${item.origin}`))
+// The item with its site's name and icon once readBookmarkMarks has them; until then it keeps the short id.
+fn bmMarked(item: BookmarkItem, marks: BookmarkSiteMark[]): BookmarkItem = match first(marks.filter(m => m.uid == item.siteId)) { case some(m) => BookmarkItem(url=item.url, title=item.title, kind=item.kind, origin=m.name, example=item.example, count=item.count, countLabel=item.countLabel, changedAt=item.changedAt, site=m.name, icon=m.icon, siteId=item.siteId, scope=item.scope), case none => item }
 // A site mark's colour: one of twelve hues picked from the name, dark enough for a white initial (≥ 4.5:1) in both
 // schemes, so the same site keeps the same colour everywhere.
 fn bmHue(name: string): number = (sum(name.toLowerCase().split("").map((c, i) => ("abcdefghijklmnopqrstuvwxyz0123456789".indexOf(c) + 2) * (i + 3))) % 12) * 30
 fn bmInitial(item: BookmarkItem): string = bmTitle(item).replaceAll("https://", "").replaceAll("hm://", "").slice(0, 1).toUpperCase()
 fn bmSymbol(kind: string): string = kind == "Comment" ? "symbol:messages" : (kind == "Agent" ? "symbol:sparkles" : (kind == "Web" ? "symbol:link" : (kind == "Person" ? "symbol:person" : "symbol:document")))
 fn bmHasCount(item: BookmarkItem): bool = item.kind == "Doc" and item.count > 0
-fn bmLabel(item: BookmarkItem): string = `${bmTitle(item)}, ${bmDetail(item)}${bmHasCount(item) ? `, ${item.countLabel}` : ""}${item.example ? ", Example" : ""}`
+fn bmLabel(item: BookmarkItem): string = `${bmTitle(item)}, ${bmDetail(item)}${bmHasCount(item) ? `, ${item.count} new: ${item.countLabel}` : ""}${item.example ? ", Example" : ""}`
 
 // The caller supplies the disabled reason for the current page and scopes the id to the visible toolbar.
 component BookmarkStar
@@ -192,12 +205,12 @@ component BookmarksGrid
                     border-radius=10 border-width=2 border-style="solid" border-color="-exact-background"
                     background-color="brand.fill"
                     align-items="center" justify-content="center"
+                    // Seen only: the tile's own label speaks "N new".
                     text `${item.count}` font="-exact-caption1" font-size="min(-exact-caption1, 11px)" font-weight=700
                       font-variant-numeric="tabular-nums"
                       color="ink.on-brand"
                       aria-hidden=true
-                    // The spoken and tested count; the tile's label already says it.
-                    text `${item.count} new` display="none" testId=bmId(active, `bookmark-tile-${i}-count`)
+                      testId=bmId(active, `bookmark-tile-${i}-count`)
               text bmTitle(item) font="-exact-caption1"
                 color="-exact-label"
                 text-align="center"
