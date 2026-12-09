@@ -32,9 +32,10 @@ function askMessage(sessionId: string, text: string, context: string): Wire {
 
 /**
  * What Ask may tell an agent about the page on view (the ask-about-this-page workflow, "Disclosure").
- * A Seed page: the reader's exact address pinned to the version it rendered by the reader's own `pinAddress` (as
- * Page details' pin link and bookmarks are), attached only when the reader's `parseSeedAddress` reads it back as a
- * pinned publication; never the body or the title. A web page: only when its frame reports a loaded page, the
+ * A Seed page: the reader's exact address (`exactUrl`) pinned to the version it rendered by the reader's own
+ * `pinAddress` (as Page details' pin link is), reduced to the publication reference (escaped path, version, validated
+ * selector) and attached only when the reader's `parseSeedAddress` reads it back as the same pinned publication;
+ * never other query fields, the body or the title. A web page: only when its frame reports a loaded page, the
  * committed URL's HTTP(S) origin and path, without credentials, query, fragment or title. Otherwise `ok` is false and
  * nothing is attached.
  */
@@ -43,13 +44,28 @@ export function pageContext(kind: string, address: string, version: string, fram
   if (kind === 'seed') {
     const unshared = 'This page has no exact address to share, so the question is sent without it.'
     if (!address.startsWith('hm://') || !version) return none('This page', unshared)
-    const ref = pinAddress(address, version)
-    const parsed = ref ? parseSeedAddress(ref) : null
+    // The reader pins the exact address as Page details does, then only the publication reference is kept: the
+    // escaped path as written, the rendered version and the selector the reader validated. Every other query field
+    // (a token=, a panel, a tracking field) is dropped.
+    const pinned = pinAddress(address, version)
+    const parsed = pinned ? parseSeedAddress(pinned) : null
     if (
       !parsed ||
       parsed.kind !== 'seed' ||
+      parsed.source.kind !== 'account' ||
       parsed.target.kind !== 'publication' ||
       parsed.target.version.kind !== 'pinned'
+    )
+      return none('This page', unshared)
+    const path = parsed.rawPath === '/' ? '' : parsed.rawPath
+    const fragment = parsed.rawFragment === null ? '' : `#${parsed.rawFragment}`
+    const ref = `hm://${parsed.source.uid}${path}?v=${encodeURIComponent(version)}${fragment}`
+    const check = parseSeedAddress(ref)
+    if (
+      check.kind !== 'seed' ||
+      check.target.kind !== 'publication' ||
+      JSON.stringify(check.target) !== JSON.stringify(parsed.target) ||
+      JSON.stringify(check.fragment) !== JSON.stringify(parsed.fragment)
     )
       return none('This page', unshared)
     const lines = [

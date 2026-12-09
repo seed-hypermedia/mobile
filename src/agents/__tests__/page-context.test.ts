@@ -39,37 +39,36 @@ describe('Ask page context (ask-about-this-page, Disclosure)', () => {
     }
   })
 
-  // The reference is exactly the reader's own pinned address, which the reader's parser reads back as the same pinned
-  // publication: encoded ranges, subtrees, escaped paths and multi-head versions survive unchanged.
-  for (const [name, address, version] of [
-    ['an encoded range', `hm://${UID}/p#section%5B2%3A9%5D`, V],
-    ['a subtree', `hm://${UID}/p#section+`, V],
-    ['an escaped path', `hm://${UID}/prices%2525`, V],
-    ['a multi-head version', `hm://${UID}/p?l#block`, `${V}.${V2}`],
-    ['a stale version replaced by the rendered one', `hm://${UID}/p?v=${V2}#block`, V],
+  // The reference is the reader's own pinned address reduced to the publication reference, and the reader's parser reads
+  // it back as the same pinned publication: encoded ranges, subtrees, escaped paths and multi-head versions survive.
+  for (const [name, address, version, expected] of [
+    ['an encoded range', `hm://${UID}/p#section%5B2%3A9%5D`, V, `hm://${UID}/p?v=${V}#section%5B2%3A9%5D`],
+    ['a subtree', `hm://${UID}/p#section+`, V, `hm://${UID}/p?v=${V}#section+`],
+    ['an escaped path', `hm://${UID}/prices%2525`, V, `hm://${UID}/prices%2525?v=${V}`],
+    ['a multi-head version', `hm://${UID}/p?l#block`, `${V}.${V2}`, `hm://${UID}/p?v=${V}.${V2}#block`],
+    ['a stale version replaced by the rendered one', `hm://${UID}/p?v=${V2}#block`, V, `hm://${UID}/p?v=${V}#block`],
   ] as const) {
-    test(`a Seed page keeps ${name} exactly as the reader pins it`, () => {
+    test(`a Seed page keeps ${name} exactly`, () => {
       const c = pageContext('seed', address, version, '', '')
-      const pinned = pinAddress(address, version)
       expect(c.ok).toBe(true)
-      expect(c.address).toBe(pinned)
-      expect(c.lines.split('\n')[1]).toBe(`URL: ${pinned}`)
+      expect(c.address).toBe(expected)
+      expect(c.lines.split('\n')[1]).toBe(`URL: ${expected}`)
+      // The reader's parser reads the attached reference as the very publication and selector the reader pinned.
+      const reader = parseSeedAddress(pinAddress(address, version))
       const mine = parseSeedAddress(c.address)
-      const reader = parseSeedAddress(pinned)
-      expect(mine).toEqual(reader)
-      expect(mine.kind === 'seed' && mine.target.kind === 'publication' && mine.target.version.kind).toBe('pinned')
+      expect(mine.kind).toBe('seed')
+      if (mine.kind !== 'seed' || reader.kind !== 'seed') return
+      expect(mine.target).toEqual(reader.target)
+      expect(mine.fragment).toEqual(reader.fragment)
+      expect(mine.rawPath).toBe(reader.rawPath)
+      expect(mine.target.kind === 'publication' && mine.target.version.kind).toBe('pinned')
     })
   }
 
-  test('the exact strings survive: encoded range, subtree, escaped path, both heads', () => {
-    expect(pageContext('seed', `hm://${UID}/p#section%5B2%3A9%5D`, V, '', '').address).toBe(
-      `hm://${UID}/p?v=${V}#section%5B2%3A9%5D`,
-    )
-    expect(pageContext('seed', `hm://${UID}/p#section+`, V, '', '').address).toBe(`hm://${UID}/p?v=${V}#section+`)
-    expect(pageContext('seed', `hm://${UID}/prices%2525`, V, '', '').address).toBe(`hm://${UID}/prices%2525?v=${V}`)
-    expect(pageContext('seed', `hm://${UID}/p`, `${V}.${V2}`, '', '').address).toBe(
-      `hm://${UID}/p?v=${encodeURIComponent(`${V}.${V2}`)}`,
-    )
+  test('query fields that are not part of the publication reference are dropped', () => {
+    const c = pageContext('seed', `hm://${UID}/p?token=placeholder&utm=x#section`, V, '', '')
+    expect(c.address).toBe(`hm://${UID}/p?v=${V}#section`)
+    for (const leak of ['token', 'placeholder', 'utm']) expect(c.lines).not.toContain(leak)
   })
 
   test('a Seed page with no rendered version, no hm address, or a target that is not a publication attaches nothing', () => {

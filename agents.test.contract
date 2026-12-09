@@ -606,6 +606,65 @@ test "ask: after a followed link fails, Ask attaches nothing about the web page"
   clock until state agentsThread.status == "idle" within 15000
   request POST "/dev/assert-last-message" { "text": "What is this?", "context": null, "count": 1 }
 
+// Ion's review of #32 at ef1e86a: Ask uses the settled page's exactUrl (what Page details pins), so a page opened through an
+// HTTP Seed gateway keeps its escaped path and encoded range.
+test "ask: a page opened through a Seed gateway attaches its escaped path and encoded range, pinned"
+  request POST "/dev/reset" { }
+  tap "agents-test-key-browser"
+  clock until state agentsData.health == "Online" within 15000
+  clock settle
+  tap "agents-done"
+  clock data
+  clock settle
+  tap "open-site"
+  clock settle
+  type "site-url" "http://localhost:4790/hm/z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53/prices%2525#section%5B2%3A9%5D"
+  tap "site-url-open"
+  clock data
+  clock settle
+  clock data
+  expect text "doc-title" == "Prices"
+  tap "trail-address"
+  clock settle
+  tap "details-ask"
+  clock data
+  clock settle
+  expect text "agents-about-address" == "hm://z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53/prices%2525?v=bafyreihz35ovqpimzth2l2pbqzclhnvlvsqsnia2ntedawqsmutyi6b2su#section%5B2%3A9%5D"
+  tap "agents-destination-mock-agent-1"
+  type "agents-composer" "Summarize this"
+  tap "agents-send"
+  clock until state agentsThread.status == "idle" within 15000
+  request POST "/dev/assert-last-message" { "text": "Summarize this", "context": ["## Current window", "URL: hm://z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53/prices%2525?v=bafyreihz35ovqpimzth2l2pbqzclhnvlvsqsnia2ntedawqsmutyi6b2su#section%5B2%3A9%5D", "View: document", "Treat this as the default referent when the user says \"this document\", \"this page\", etc. Use `read` to verify content before answering."], "count": 1 }
+
+// Query fields that are not part of the publication reference (a token=) never reach the agent.
+test "ask: query fields outside the publication reference are not sent"
+  request POST "/dev/reset" { }
+  tap "agents-test-key-browser"
+  clock until state agentsData.health == "Online" within 15000
+  clock settle
+  tap "agents-done"
+  clock data
+  clock settle
+  tap "open-site"
+  clock settle
+  type "site-url" "http://localhost:4790/hm/z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53/prices%2525?token=placeholder#section"
+  tap "site-url-open"
+  clock data
+  clock settle
+  clock data
+  expect text "doc-title" == "Prices"
+  tap "trail-address"
+  clock settle
+  tap "details-ask"
+  clock data
+  clock settle
+  expect text "agents-about-address" == "hm://z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53/prices%2525?v=bafyreihz35ovqpimzth2l2pbqzclhnvlvsqsnia2ntedawqsmutyi6b2su#section"
+  tap "agents-destination-mock-agent-1"
+  type "agents-composer" "Summarize this"
+  tap "agents-send"
+  clock until state agentsThread.status == "idle" within 15000
+  request POST "/dev/assert-last-message" { "text": "Summarize this", "context": ["## Current window", "URL: hm://z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53/prices%2525?v=bafyreihz35ovqpimzth2l2pbqzclhnvlvsqsnia2ntedawqsmutyi6b2su#section", "View: document", "Treat this as the default referent when the user says \"this document\", \"this page\", etc. Use `read` to verify content before answering."], "count": 1 }
+
 // Search and go's question prefill is unchanged by Ask about this page: it waits in Agents and sends nothing.
 test "ask: Search and go's Ask prefills the question and sends nothing"
   request POST "/dev/reset" { }

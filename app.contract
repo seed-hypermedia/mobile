@@ -407,9 +407,9 @@ component App
   derive agentsLiveSession = agentsActive and top(nav).name == "session" and not agentsDrafting
   derive agentsNewThread = AgentThread(owner=agentsOwner, sessionId=agentsSessionId, agentId="", title="New conversation", parentId="", rows=[], text="", phase="", status="idle", connection="", error="", revision=0)
   derive agentsSigner = agentsTestAccount != "" ? "Test identity" : discussAccountName
-  // What Ask may attach about the page on view (agentsPageContext): the reader's exact Seed address pinned to the version
-  // it rendered (as Page details pins it), or, only once the web frame reports a loaded page, that page's origin and path.
-  derive agentsShownAddress = match first(readShownPages) { case some(d) => d.bookmarkUrl, case none => "" }
+  // What Ask may attach about the page on view (agentsPageContext): the reader's exact Seed address (exactUrl) pinned to
+  // the version it rendered (as Page details pins it), or, only once the web frame reports a loaded page, that page's origin and path.
+  derive agentsShownAddress = match first(readShownPages) { case some(d) => d.exactUrl, case none => "" }
   derive agentsShownVersion = match first(readShownPages) { case some(d) => d.version, case none => "" }
   derive agentsShownTitle = match first(readShownPages) { case some(d) => (d.title != "" ? d.title : "This page"), case none => "This page" }
   resource agentsPageCtx = agentsPageContext(trail.kind, agentsShownAddress, agentsShownVersion, (webFrameOwner == trail.frameId ? webFrameState : ""), (webFrameOwner == trail.frameId ? webFrameCommitted : "")) as shape AgentPageContext else empty()
