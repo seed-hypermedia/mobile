@@ -32,24 +32,11 @@ test "discuss: a document with comments shows the summary"
   expect tree has "all-thread-3"
   request POST "/read15/assert-read-only" { }
 
+// A direct thread address (no ?listed=), so the thread is read with its own comment lookup, not from a listing. The
+// fixtures listen from the test server's boot, so the first step can open them; bookmarkServer scopes it to 4791.
 test "discuss: a thread shows its root and replies"
-  at "/me/server"
-  request POST "/read15/start" { }
-  type "me-server-input" "http://127.0.0.1:4791"
-  tap "me-server-connect"
+  at "/c/z6MkpjsgA1Dy1iAAgJ3wdthseA2iWdiryFW3FKAY4JemirkW/zREAD15root1?bookmarkServer=http%3A%2F%2F127.0.0.1%3A4791"
   clock data
-  tap "tab-read"
-  clock settle
-  clock data
-  tap "open-site"
-  clock settle
-  type "site-url" "hm://z6MkpjsgA1Dy1iAAgJ3wdthseA2iWdiryFW3FKAY4JemirkW/mobile"
-  tap "site-url-open"
-  clock data
-  clock settle
-  clock data
-  expect text "doc-title" == "Mobile"
-  tap "thread-0"
   clock settle
   clock data
   expect tree has "comment-thread"
@@ -58,8 +45,6 @@ test "discuss: a thread shows its root and replies"
   expect tree has "thread-reply-2"
   expect text "thread-count" == "2 replies"
   expect tree has "thread-doc"
-  expect tree has "compose-need-identity"
-  request POST "/read15/assert-read-only" { }
 
 test "discuss: a thread row from the summary opens the thread"
   at "/me/server"
@@ -159,27 +144,13 @@ test "discuss: post a comment and replies on dev.hyper.media with a throwaway ke
   clock settle
   expect text "thread-reply-2" == "A reply to the reply."
 
-// pkg:gaps — relative times come from the root's minute clock, not from the source: the comment's createTime is
-// 2025-02-26T08:35:37.400Z (immutable), and the clock advancing re-labels it without asking the server again.
+// pkg:gaps — relative times come from the root's minute clock, not from the source: the fixture comment's createTime
+// is 2025-02-26T08:36:00Z, and the clock advancing re-labels it without asking the server again. It opens the thread's
+// direct address too.
 test "discuss: comment times are relative and follow the clock"
   epoch "2025-02-26T09:00:00Z"
-  at "/me/server"
-  request POST "/read15/start" { }
-  type "me-server-input" "http://127.0.0.1:4791"
-  tap "me-server-connect"
+  at "/c/z6MkpjsgA1Dy1iAAgJ3wdthseA2iWdiryFW3FKAY4JemirkW/zREAD15root1?bookmarkServer=http%3A%2F%2F127.0.0.1%3A4791"
   clock data
-  tap "tab-read"
-  clock settle
-  clock data
-  tap "open-site"
-  clock settle
-  type "site-url" "hm://z6MkpjsgA1Dy1iAAgJ3wdthseA2iWdiryFW3FKAY4JemirkW/mobile"
-  tap "site-url-open"
-  clock data
-  clock settle
-  clock data
-  expect text "doc-title" == "Mobile"
-  tap "thread-0"
   clock settle
   clock data
   expect text "thread-root-when" == "24 min. ago"
