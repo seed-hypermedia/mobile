@@ -257,8 +257,9 @@ component App
   derive readChangesChecked = readLiveCounts and readShelf.eligible.length > 0 and readCounts.checked == readShelf.eligible.length
   derive readAckPages = docs.filter(d => readBookmarkAckEntry == trail.token and readBookmarkOpenedOwner == currentAccount and trail.lookup == "bookmark" and d.ref == `bookmark:${d.bookmarkUrl}` and d.error == "" and d.version != "" and readSavedUrls.includes(d.bookmarkUrl))
   // Page details (Seed Browser step 3): the facts behind the visible Seed page's pill and its details sheet.
-  derive readShownPages = trail.kind == "seed" ? docs.filter(d => d.ref == trailLaunch and d.server == readLookupServer and d.error == "" and d.uid != "") : []
-  derive readShownFailed = trail.kind == "seed" and not pending(docLoad) and docs.filter(d => d.ref == trailLaunch and d.server == readLookupServer and d.error != "").length > 0
+  // From this visit's settled snapshot (#9's readDisplayDocs), so the facts stay while Page details covers the page.
+  derive readShownPages = trail.kind == "seed" ? readDisplayDocs.filter(d => d.ref == trailLaunch and d.server == readLookupServer and d.error == "" and d.uid != "") : []
+  derive readShownFailed = trail.kind == "seed" and not pending(docLoad) and readDisplayDocs.filter(d => d.ref == trailLaunch and d.server == readLookupServer and d.error != "").length > 0
   derive readDetailsRef = match first(readShownPages) { case some(d) => (d.path == "" ? d.uid : `${d.uid}/${d.path}`), case none => "" }
   derive readDetailsVersion = match first(readShownPages) { case some(d) => d.version, case none => "" }
   // The exact address the reader opened (with its block or text range, also from an HTTP gateway), which the pin link keeps.
