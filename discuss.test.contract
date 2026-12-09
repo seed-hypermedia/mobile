@@ -45,6 +45,8 @@ test "discuss: a thread shows its root and replies"
   expect tree has "thread-reply-2"
   expect text "thread-count" == "2 replies"
   expect tree has "thread-doc"
+  // No start request (at must lead), so this checks every fixture read since the last test's start: no writes.
+  request POST "/read15/assert-read-only" { }
 
 test "discuss: a thread row from the summary opens the thread"
   at "/me/server"
@@ -160,3 +162,4 @@ test "discuss: comment times are relative and follow the clock"
   expect text "thread-root-when" == "2 days ago"
   clock +432000000
   expect text "thread-root-when" == "Feb 26, 2025"
+  request POST "/read15/assert-read-only" { }
