@@ -12,6 +12,8 @@ import {
   type AgentSigner,
 } from './envelope'
 import {chatRows, relativeTime, runRow, upsertEvent, type SessionEvent, type Wire} from './model'
+import {parseSeedAddress} from '../read/address'
+import {pinAddress} from '../read/page-details'
 
 /** Ask's message: the page snapshot (when attached) as its own `context` part, then the question. */
 function askMessage(sessionId: string, text: string, context: string): Wire {
@@ -28,40 +30,42 @@ function askMessage(sessionId: string, text: string, context: string): Wire {
   }
 }
 
-const BLOCK_SELECTOR = /^([A-Za-z0-9_-]{1,64})(?:\[(\d{1,9}):(\d{1,9})\])?$/
-
 /**
  * What Ask may tell an agent about the page on view (the ask-about-this-page workflow, "Disclosure").
- * A Seed page: its structured address pinned to the version actually rendered, plus a block or range selector only
- * when it is valid; never the body, the title or latest. A web page: its HTTP(S) origin and path only, without
- * credentials, query, fragment or title. When that cannot be done safely, `ok` is false and nothing is attached.
+ * A Seed page: the reader's exact address pinned to the version it rendered by the reader's own `pinAddress` (as
+ * Page details' pin link and bookmarks are), attached only when the reader's `parseSeedAddress` reads it back as a
+ * pinned publication; never the body or the title. A web page: only when its frame reports a loaded page, the
+ * committed URL's HTTP(S) origin and path, without credentials, query, fragment or title. Otherwise `ok` is false and
+ * nothing is attached.
  */
-export function pageContext(kind: string, url: string, uid: string, path: string, version: string, address: string) {
+export function pageContext(kind: string, address: string, version: string, frameState: string, committed: string) {
   const none = (label: string, note: string) => ({kind, address: '', label, lines: '', ok: false, note})
   if (kind === 'seed') {
-    if (!/^z[1-9A-HJ-NP-Za-km-z]{20,}$/.test(uid)) return none('This page', 'This page has no address to share.')
-    if (!/^[A-Za-z0-9]+$/.test(version))
-      return none('This page', 'The version on screen is unknown, so the page is not attached.')
-    const segments = path ? path.split('/') : []
-    if (segments.some((s) => !s || s === '.' || s === '..' || /[?#\s]/.test(s)))
-      return none('This page', 'This page has no address to share.')
-    const hash = address.indexOf('#')
-    const fragment = hash >= 0 ? address.slice(hash + 1) : ''
-    const match = BLOCK_SELECTOR.exec(fragment)
-    const range = match && match[2] !== undefined ? [Number(match[2]), Number(match[3])] : null
-    const selector = !match || (range && !(range[0] < range[1])) ? '' : fragment
-    const ref = `hm://${uid}${segments.length ? '/' + segments.join('/') : ''}?v=${version}${selector ? '#' + selector : ''}`
-    const lines = ['## Current window', `URL: ${ref}`, 'View: document']
-    if (selector) lines.push(`Focused block: ${selector}`)
-    lines.push(
-      'Treat this as the default referent when the user says "this document", "this page", etc. Use `read` to verify content before answering.',
+    const unshared = 'This page has no exact address to share, so the question is sent without it.'
+    if (!address.startsWith('hm://') || !version) return none('This page', unshared)
+    const ref = pinAddress(address, version)
+    const parsed = ref ? parseSeedAddress(ref) : null
+    if (
+      !parsed ||
+      parsed.kind !== 'seed' ||
+      parsed.target.kind !== 'publication' ||
+      parsed.target.version.kind !== 'pinned'
     )
-    return {kind, address: ref, label: selector ? `Block ${selector}` : '', lines: lines.join('\n'), ok: true, note: ''}
+      return none('This page', unshared)
+    const lines = [
+      '## Current window',
+      `URL: ${ref}`,
+      'View: document',
+      'Treat this as the default referent when the user says "this document", "this page", etc. Use `read` to verify content before answering.',
+    ]
+    return {kind, address: ref, label: '', lines: lines.join('\n'), ok: true, note: ''}
   }
   if (kind === 'web') {
+    if (frameState !== 'loaded' || !committed)
+      return none('Web page', 'This page didn’t load, so the question is sent without it.')
     let parsed: URL
     try {
-      parsed = new URL(url)
+      parsed = new URL(committed)
     } catch {
       return none('Web page', 'This address cannot be shared safely, so the question is sent without it.')
     }
@@ -603,7 +607,8 @@ export const sources: Partial<Sources> = {
     }
   },
   /** The page snapshot Ask may attach (see `pageContext`); nothing here is sent anywhere. */
-  agentsPageContext: ([kind, url, uid, path, version, address]) => pageContext(kind, url, uid, path, version, address),
+  agentsPageContext: ([kind, address, version, frameState, committed]) =>
+    pageContext(kind, address, version, frameState, committed),
   agentsSaveProvider: async ([base, account, type, name, apiKey, baseUrl, now], store) => {
     try {
       if (!isModelProviderType(type)) throw new Error('Choose a supported provider type.')
