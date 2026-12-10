@@ -25,6 +25,16 @@ shape MeReply
   error: string
   value: string
 
+// A create or import reply carries its own request's record: the screen visit it was sent from and the signer chosen
+// then. Its completion makes the new key current only when both still hold, so overlapping requests can never take each
+// other's record.
+shape MeAdded
+  ok: bool
+  error: string
+  value: string
+  visit: string
+  signer: string
+
 shape MeCheck
   kind: string
   valid: bool

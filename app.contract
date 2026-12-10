@@ -11,7 +11,7 @@ use SearchGoScreen, SearchGo from "./search-go.contract"
 use ActivityScreen, ActivityEmailScreen, ActivityPage, ActivityReply from "./activity.contract"
 use AgentsScreen, AgentDetailScreen, AgentSessionScreen, AgentCreateScreen, AgentProvidersScreen, AgentServerScreen, AgentLive, AgentsOverview, AgentModels, AgentThread, AgentRuns, AgentReply, AgentSettingReply from "./agents.contract"
 use DiscussThreadScreen, DiscussComposeScreen, DiscussAllScreen, DiscussPane, CommentDraft, DiscussReply from "./discuss.contract"
-use MeScreen, MeIdentityScreen, MeCreateScreen, MeImportScreen, MeServerScreen, MeIdentity, MeProfile, MeWords, MeReply, MeCheck, MeExport from "./me.contract"
+use MeScreen, MeIdentityScreen, MeCreateScreen, MeImportScreen, MeServerScreen, MeIdentity, MeProfile, MeWords, MeReply, MeAdded, MeCheck, MeExport from "./me.contract"
 
 
 // >>> pkg:profile imports
@@ -432,8 +432,8 @@ component App
   resource meProfiles = meProfileNames(server, meIds.map(i => i.accountId)) as shape MeProfile[] else empty()
   resource meImportCheck = meCheckImport(meImportText) as shape MeCheck
   mutation meWords as shape MeWords
-  mutation meCreated as shape MeReply refreshes meIds then meAfterAdd
-  mutation meImported as shape MeReply refreshes meIds then meAfterImport
+  mutation meCreated as shape MeAdded refreshes meIds then meAfterAdd
+  mutation meImported as shape MeAdded refreshes meIds then meAfterImport
   mutation meRemoved as shape MeReply refreshes meIds then meAfterRemove
   mutation meServerChecked as shape MeReply then meAfterServer
   mutation meExported as shape MeExport
@@ -442,12 +442,10 @@ component App
   mutation meRenamed as shape MeReply refreshes meIds
   // Each Identity write records the screen visit it was sent from; its error shows, and its navigation runs, only there.
   state meSentFrom = ""
-  // The signer chosen when a create or import was sent. Its completion makes the new key current only if the person
-  // is still on that form and has not chosen another signer (No identity included) meanwhile; the key is saved anyway.
-  state meSentSigner = ""
   derive meHere = `${top(nav).id}`
-  derive meCreateError = meSentFrom != meHere ? "" : match meCreated { case some(r) => r.error, case none => "" }
-  derive meImportError = meSentFrom != meHere ? "" : match meImported { case some(r) => r.error, case none => "" }
+  // Create and import each carry their own request record in the reply (MeAdded: visit and signer).
+  derive meCreateError = match meCreated { case some(r) => (r.visit == meHere ? r.error : ""), case none => "" }
+  derive meImportError = match meImported { case some(r) => (r.visit == meHere ? r.error : ""), case none => "" }
   derive meServerError = meSentFrom != meHere ? "" : match meServerChecked { case some(r) => r.error, case none => "" }
   derive meWordList = match meWords { case some(r) => r.words, case none => [] }
   derive meMnemonic = match meWords { case some(r) => r.mnemonic, case none => "" }
@@ -1108,19 +1106,18 @@ component App
     copyText(meMnemonic)
   action meCreate
     if meMnemonic != "" and meConfirmed and not pending(meCreated)
-      meSentFrom = meHere
-      meSentSigner = currentAccount
-      send meCreated = meCreateIdentity(meMnemonic, meName.trim(), time.epochAtZero + performanceNow())
+      send meCreated = meCreateIdentity(meMnemonic, meName.trim(), time.epochAtZero + performanceNow(), meHere, currentAccount)
   action meAfterAdd
     match meCreated
       case some(r)
         if r.ok
-          if meSentFrom == meHere and currentAccount == meSentSigner
+          // The key is saved either way; it becomes the signer only from its own form, with the signer unchanged.
+          if r.visit == meHere and r.signer == currentAccount
             currentAccount = r.value
           meWords = none
           meName = ""
           meConfirmed = false
-          if top(nav).name == "create" and meSentFrom == meHere
+          if top(nav).name == "create" and r.visit == meHere
             nav = back(nav)
       case none
         meName = meName
@@ -1134,18 +1131,16 @@ component App
     meImportName = v
   action meImport
     if meImportCheck.valid and not pending(meImported)
-      meSentFrom = meHere
-      meSentSigner = currentAccount
-      send meImported = meImportIdentity(meImportText, meImportName.trim(), time.epochAtZero + performanceNow())
+      send meImported = meImportIdentity(meImportText, meImportName.trim(), time.epochAtZero + performanceNow(), meHere, currentAccount)
   action meAfterImport
     match meImported
       case some(r)
         if r.ok
-          if meSentFrom == meHere and currentAccount == meSentSigner
+          if r.visit == meHere and r.signer == currentAccount
             currentAccount = r.value
           meImportText = ""
           meImportName = ""
-          if top(nav).name == "import" and meSentFrom == meHere
+          if top(nav).name == "import" and r.visit == meHere
             nav = back(nav)
       case none
         meImportName = meImportName
