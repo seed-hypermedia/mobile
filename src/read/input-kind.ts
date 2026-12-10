@@ -6,7 +6,8 @@
  * The kind of typed text:
  * - `link`: it has a scheme (`https://…`, `hm:…`), even with spaces in it. Opened (and refused if invalid), never searched.
  * - `address`: a schemeless host with something after it: a path (even a bare `/`), a non-empty query or fragment, or a
- *   port (`example.com/a b?x#y`, `localhost:4790/page`, `intranet/`, `bücher/katalog`, `intranet?q=1`, `wiki#intro`).
+ *   port (`example.com/a b?x#y`, `localhost:4790/page`, `intranet/`, `bücher/katalog`, `intranet?q=1`, `wiki#intro`,
+ *   `intranet? q=1`).
  *   The host may be internationalized; spaces may follow it. Opened, never searched.
  * - `host`: a bare dotted host (`hyper.media`): offered to open, and also searched as words.
  * - `malformed`: shaped like an address (a host-like first word with a dot, a colon, or a path, query or fragment
@@ -37,7 +38,8 @@ function browseHost(value: string): string | null {
  * - a network-path reference (`//host/path?q`) is address-like;
  * - so is a draft whose first whitespace-delimited token is host-shaped: a dot inside it (as written, or as Browse
  *   normalizes an internationalized dot), a colon with something after it (a port), or a single label followed by a
- *   path, a non-empty query or fragment, whether directly or after a stray space (`example.com /path?q`).
+ *   path, a non-empty query or fragment, whether directly or after a stray space (`example.com /path?q`); the query
+ *   or fragment may itself start with a space (`intranet? q=1`).
  * An address-like draft Browse parses (with no whitespace in its host) is an address (or a bare `host`); one it cannot
  * parse is `malformed`. Everything else, ordinary multi-word text included, is words.
  */
@@ -56,7 +58,10 @@ export function inputKind(input: string): InputKind {
   // A dot that ends the word ("Mr.", "e.g." at a sentence end) is punctuation, not a host.
   const dotted = (host.includes('.') && !host.endsWith('.')) || !!firstHostname?.replace(/\.$/, '').includes('.')
   const port = /:./.test(host)
-  const qualified = cut < first.length && (first[cut] === '/' || cut < first.length - 1)
+  // The qualifier is read from the full draft, not the first word, so `intranet? q=1` and `wiki# intro` (a space
+  // after the `?` or `#`) are addresses as Browse reads them, while a lone trailing `?` or `#` (`why?`) is not.
+  const qualifier = body.slice(host.length)
+  const qualified = cut < first.length && (qualifier[0] === '/' || qualifier.slice(1).trim() !== '')
   const addressLike =
     networkPath || (host !== '' && (dotted || port || qualified || (strayQualifier && /^[\p{L}\p{M}\p{N}_-]+$/u.test(host))))
   if (!addressLike) return 'words'
@@ -64,6 +69,8 @@ export function inputKind(input: string): InputKind {
   // Browse cannot open a host followed by a space (`example.com /path`), nor a network-path reference (it reads
   // `https:////host` as having no host): address-like but malformed.
   if (!hostname || strayQualifier || networkPath) return 'malformed'
+  // Browse (open-site.ts) refuses control characters and backslashes, which URL parsing would silently drop.
+  if (/[\x00-\x1f\x7f\\]/.test(body)) return 'malformed'
   if (hostname.includes('.') || port) return first === body && cut === first.length && !port ? 'host' : 'address'
   return qualified ? 'address' : 'words'
 }
