@@ -7,6 +7,7 @@ import {
   b64std,
   keyPairFromPrivateKey,
   parseEnvelope,
+  serializeEnvelope,
   openVaultState,
   getUnknownFields,
   setUnknownFields,
@@ -48,6 +49,9 @@ beforeEach(async () => {
       },
       atomicWriteFile: async (p, b) => {
         files.set(p, b)
+      },
+      rm: async (p) => {
+        files.delete(p)
       },
     },
   }
@@ -565,28 +569,52 @@ test('per-key sync confirmation survives a relaunch that reads only granted file
   expect((await after.read(now + 2)).syncedIds).toEqual([alice])
 })
 
-test('a failure to record the sync confirmation never interrupts the sync, and never claims a key is synced', async () => {
+test('a confirmation from an older sync revision reads as unconfirmed, even when intact', async () => {
   await connect()
   const alice = Object.keys(loadKeys(secrets))[0]!
-  const failing: VaultStorage = {
-    fs: {
-      ...storage.fs,
-      atomicWriteFile: async (p, b) => {
-        if (p.endsWith('confirmed.json')) throw new Error('disk full')
-        return storage.fs.atomicWriteFile(p, b)
-      },
-    },
-  }
-  files.delete('app:/data/vault/confirmed.json')
-  const store = new VaultStore(secrets, failing)
+  expect((await vault.read(now + 1)).syncedIds).toEqual([alice])
+  // Keep this envelope (its confirmation is intact), then let the remote move on: another device removes Alice.
+  const before = files.get(VAULT_FILE)!
+  await control('remote-add')
+  expect((await vault.sync(now + 2)).syncError).toBe('')
+  const moved = parseEnvelope(new TextDecoder().decode(files.get(VAULT_FILE)!)).remote!
+  // An envelope whose revision is newer than the confirmation it carries: a stale, intact confirmation.
+  const stale = parseEnvelope(new TextDecoder().decode(before))
+  stale.remote = {...stale.remote!, remoteVersion: moved.remoteVersion}
+  files.set(VAULT_FILE, new TextEncoder().encode(serializeEnvelope(stale)))
+  const relaunched = await new VaultStore(secrets, storage).read(now + 3)
+  expect(relaunched.ids).toContain(alice)
+  // Bound to the sync revision: the older confirmation no longer counts, so nothing is called synced.
+  expect(relaunched.syncedIds).toEqual([])
+})
+
+test('the confirmation is stored only encrypted, never uploaded, and the old plaintext sidecar is deleted', async () => {
+  files.set('app:/data/vault/confirmed.json', new TextEncoder().encode('{"remote":"x|y","ids":["z6Mk"]}'))
+  await connect()
+  expect(files.has('app:/data/vault/confirmed.json')).toBe(false)
+  const envelopeText = new TextDecoder().decode(files.get(VAULT_FILE)!)
+  expect(envelopeText).not.toContain(Object.keys(loadKeys(secrets))[0]!)
+  // The remote's copy carries no device confirmation.
+  expect(JSON.stringify(await control('state'))).not.toContain('seedMobileSyncConfirmed')
+})
+
+test('log out and clear this device, then a cold start, finds no vault URL, user or Seed ID linkage', async () => {
+  await connect()
   saveKey(secrets, keyPairFromPrivateKey(new Uint8Array(32).fill(7)), 'phone', now)
-  const phone = accountIdFromSeed(new Uint8Array(32).fill(7))
-  await store.read(now + 1)
-  const s = await store.sync(now + 2)
-  expect(s.syncError).toBe('')
-  expect((await control('state')).names).toContain('phone')
-  // The keys still published to Me and the envelope still persisted.
-  expect(Object.keys(loadKeys(secrets)).sort()).toEqual([alice, phone].sort())
-  // Nothing on disk confirms them, so a relaunch shows them unconfirmed, never synced.
-  expect((await new VaultStore(secrets, storage).read(now + 3)).syncedIds).toEqual([])
+  await vault.read(now + 1)
+  files.set('app:/data/vault/confirmed.json', new TextEncoder().encode('{"remote":"x|y","ids":["z6Mk"]}'))
+  await vault.disconnect(true)
+  // Every vault file and the vault's Keychain item, as a cold start would read them.
+  const text = [...files.entries()].map(([, b]) => new TextDecoder().decode(b)).join('\n') + values.get(VAULT_SECRET)
+  for (const needle of [base, 'fixture-user', accountIdFromSeed(new Uint8Array(32).fill(7)), 'confirmed'])
+    expect(text).not.toContain(needle)
+  expect(files.has('app:/data/vault/confirmed.json')).toBe(false)
+  const cold = await new VaultStore(secrets, storage).read(now + 2)
+  expect(cold).toMatchObject({url: '', connection: 'disconnected', ids: [], syncedIds: []})
+  const state = await openVaultState(
+    parseEnvelope(new TextDecoder().decode(files.get(VAULT_FILE)!)),
+    b64std.decode(JSON.parse(values.get(VAULT_SECRET)!).local),
+  )
+  expect(state.accounts).toEqual([])
+  expect(getUnknownFields(state)).toEqual({})
 })
