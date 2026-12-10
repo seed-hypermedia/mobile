@@ -57,10 +57,14 @@ component SearchGoScreen
   derive isAddress = kind == "link" or kind == "address" or kind == "host"
   derive hasWeb = isAddress and not text.toLowerCase().startsWith("hm:")
   derive typed = kind == "host" or kind == "words"
+  // Shaped like an address but not one Browse can parse: never searched, and nothing to open.
+  derive malformed = kind == "malformed"
   // Enter opens an address exactly. For typed words it opens the first result shown, never web search.
   action go
-    if isAddress or (text != "" and not typed)
+    if isAddress or (text != "" and not typed and not malformed)
       submit(false)
+    else if malformed
+      focus(`site-url-${eid}`)
     else if bookmarks.length > 0
       openBookmark(match first(bookmarks) { case some(b) => b.url, case none => "" })
     else if result.query == draft and result.hits.length > 0
@@ -86,6 +90,7 @@ component SearchGoScreen
         testId=sgTid(active, "search-list")
         section
           input type="search"
+            id=`site-url-${eid}`
             value=draft
             input=edit
             submit=go
@@ -99,7 +104,11 @@ component SearchGoScreen
         if error != ""
           section
             text error role="alert" color="-exact-system-red" testId=sgTid(active, "site-url-error")
-        if isAddress or (text != "" and not typed)
+        if malformed
+          section testId=sgTid(active, "site-url-invalid")
+            text "This looks like an address, but it can’t be opened. Check it for a typo." font="-exact-body"
+            text "Not searched: an address is never sent to Search." font="-exact-footnote" color="-exact-secondary-label"
+        else if isAddress or (text != "" and not typed)
           section
             header
               text "Go to"
