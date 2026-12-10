@@ -178,10 +178,10 @@ component MeScreen
             image "symbol:notifications"
             text "Inbox" flex=1
             image "symbol:forward-chevron"
-          button press=openContacts("saved", "") min-height=44 testId="me-contacts"
-            image "symbol:person" aria-hidden=true
+          button press=openContacts("saved", "") testId="me-contacts"
+            image "symbol:person"
             text "Contacts" flex=1
-            image "symbol:forward-chevron" aria-hidden=true
+            image "symbol:forward-chevron"
           button press=openAgents testId="me-agents"
             image "symbol:sparkles"
             text "Agents" flex=1

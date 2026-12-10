@@ -4,7 +4,7 @@ import {contactRows, type ContactRow, type PublicAccount} from './model'
 
 const CONTACTS_ERROR = "Couldn't load contacts."
 const DIRECTORY_PAGE_SIZE = 100
-// AccountContacts hides the daemon's continuation token and uses its 100-record default.
+// AccountContacts hides the daemon's continuation token and returns only its first page of 100 records.
 const CONTACTS_PAGE_LIMIT = 100
 const ACCOUNT_CONCURRENCY = 6
 
@@ -22,12 +22,18 @@ function publicAccount(id: string, metadata: unknown): PublicAccount {
   return {id, name: text(fields.name), icon: text(fields.icon)}
 }
 
-/** AccountContacts order is newest first; preserve the first nonempty name for each subject. */
-async function savedContacts(server: string, owner: string): Promise<Map<string, string>> {
+type SavedContacts = {names: Map<string, string>; partial: boolean}
+
+/**
+ * AccountContacts order is newest first; preserve the first nonempty name for each subject. A full page may hide older
+ * records (the server drops the continuation token), so it is reported as `partial` rather than as the whole list;
+ * desktop shows the same first page.
+ */
+async function savedContacts(server: string, owner: string): Promise<SavedContacts> {
   const names = new Map<string, string>()
-  if (!owner) return names
+  if (!owner) return {names, partial: false}
   const result: unknown = await api(server, 'AccountContacts', {__value: owner})
-  if (!Array.isArray(result) || result.length >= CONTACTS_PAGE_LIMIT) throw new Error(CONTACTS_ERROR)
+  if (!Array.isArray(result)) throw new Error(CONTACTS_ERROR)
   for (const value of result) {
     const entry = object(value)
     const account = text(entry.account)
@@ -41,7 +47,7 @@ async function savedContacts(server: string, owner: string): Promise<Map<string,
     const follows = subscribe.profile === true || subscribe.site !== true
     if ((name || follows) && !names.get(id)) names.set(id, name)
   }
-  return names
+  return {names, partial: result.length >= CONTACTS_PAGE_LIMIT}
 }
 
 async function savedAccounts(server: string, ids: Iterable<string>): Promise<PublicAccount[]> {
@@ -111,6 +117,8 @@ export type ContactsResult<Scope extends string, Visit extends string | number> 
   scope: Scope
   visit: Visit
   rows: ContactRow[]
+  /** Saved came from a full AccountContacts page, so older contacts may be missing. */
+  partial: boolean
   error: string
 }
 
@@ -121,15 +129,15 @@ export async function loadContacts<Scope extends string, Visit extends string | 
   scope: Scope,
   visit: Visit,
 ): Promise<ContactsResult<Scope, Visit>> {
-  const result: ContactsResult<Scope, Visit> = {server, owner, scope, visit, rows: [], error: ''}
+  const result: ContactsResult<Scope, Visit> = {server, owner, scope, visit, rows: [], partial: false, error: ''}
   try {
     const base = server.replace(/\/+$/, '')
     if (scope === 'saved') {
-      const names = await savedContacts(base, owner)
-      return {...result, rows: contactRows(base, 'saved', await savedAccounts(base, names.keys()), names)}
+      const {names, partial} = await savedContacts(base, owner)
+      return {...result, partial, rows: contactRows(base, 'saved', await savedAccounts(base, names.keys()), names)}
     }
     if (scope === 'all') {
-      const [accounts, names] = await Promise.all([directoryAccounts(base), savedContacts(base, owner)])
+      const [accounts, {names}] = await Promise.all([directoryAccounts(base), savedContacts(base, owner)])
       return {...result, rows: contactRows(base, 'all', accounts.values(), names)}
     }
     return {...result, error: CONTACTS_ERROR}

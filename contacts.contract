@@ -16,6 +16,7 @@ shape ContactsPage
   scope: string
   visit: string
   rows: ContactRow[]
+  partial: bool
   error: string
 
 component ContactsScreen
@@ -24,6 +25,7 @@ component ContactsScreen
     scope: string
     query: string
     rows: ContactRow[]
+    partial: bool
     hasIdentity: bool
     loading: bool
     error: bool
@@ -65,15 +67,29 @@ component ContactsScreen
             EmptyState(title=(scope == "saved" ? "No contacts yet." : "No people found on this server."), message=(scope == "saved" ? "Follow someone or give them a name and they appear here." : ""), symbol="symbol:person")
         else if matches.length == 0
           section testId="contacts-no-matches"
-            EmptyState(title="No people match your search.", message="", symbol="symbol:search")
+            EmptyState(title="No people match your search.", message=(partial and scope == "saved" ? "Only your most recent contacts were searched." : ""), symbol="symbol:search")
+        else if partial and scope == "saved"
+          section
+            for person in matches key=person.id
+              ContactRowButton(person=person, open=openProfile)
+            footer
+              text "Showing only your most recent contacts." testId="contacts-partial"
         else
           section
             for person in matches key=person.id
-              button press=openProfile(person.id) min-height=44 aria-label=(person.displayName == person.shortId ? person.shortId : `${person.displayName}, ${person.shortId}`) testId=`contacts-row-${person.id}`
-                row aria-hidden=true
-                  Avatar(name=person.displayName, url=person.avatar, size=40)
-                column flex=1 min-width=0 gap=2
-                  text person.displayName font="-exact-body" testId=`contacts-name-${person.id}`
-                  if person.displayName != person.shortId
-                    text person.shortId font="-exact-footnote" color="-exact-secondary-label"
-                image "symbol:forward-chevron" aria-hidden=true
+              ContactRowButton(person=person, open=openProfile)
+
+// One account in the list: one accessibility stop with its name and short ID; the avatar is decorative.
+component ContactRowButton
+  props
+    person: ContactRow
+    open: action
+  view
+    button press=open(person.id) min-height=44 aria-label=(person.displayName == person.shortId ? person.shortId : `${person.displayName}, ${person.shortId}`) testId=`contacts-row-${person.id}`
+      row aria-hidden=true
+        Avatar(name=person.displayName, url=person.avatar, size=40)
+      column flex=1 min-width=0 gap=2
+        text person.displayName font="-exact-body" testId=`contacts-name-${person.id}`
+        if person.displayName != person.shortId
+          text person.shortId font="-exact-footnote" color="-exact-secondary-label"
+      image "symbol:forward-chevron" aria-hidden=true

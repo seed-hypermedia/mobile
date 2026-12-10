@@ -10,6 +10,7 @@ const accounts = [
 ]
 const rpc = (json: unknown) => Response.json({json})
 let failNextList = false
+let fullNextPage = false
 
 /** Mount before the generic localhost read fixture in the combined test server. */
 export async function handleContactsFixture(req: Request, url: URL): Promise<Response | null> {
@@ -17,11 +18,19 @@ export async function handleContactsFixture(req: Request, url: URL): Promise<Res
     failNextList = true
     return Response.json({ok: true})
   }
+  // The next owner read returns a full page of 100 records (the API's only page): older contacts may be missing.
+  if (req.method === 'POST' && url.pathname === '/contacts-fixture/full-page-once') {
+    fullNextPage = true
+    return Response.json({ok: true})
+  }
   if (url.hostname !== 'localhost') return null
   if (req.method === 'GET' && url.pathname === '/api/AccountContacts') {
-    return rpc(url.searchParams.get('__value') === profileAccount
-      ? [{account: profileAccount, subject: ada, name: 'Workshop friend', subscribe: {profile: true}}]
-      : [])
+    if (url.searchParams.get('__value') !== profileAccount) return rpc([])
+    const newest = {account: profileAccount, subject: ada, name: 'Workshop friend', subscribe: {profile: true}}
+    if (!fullNextPage) return rpc([newest])
+    fullNextPage = false
+    // Older records about the same subject keep the row count at one while the page is full.
+    return rpc([newest, ...Array.from({length: 99}, (_, i) => ({...newest, name: `Earlier name ${i}`}))])
   }
   if (req.method === 'POST' && url.pathname === '/api/ListAccounts') {
     if (failNextList) {

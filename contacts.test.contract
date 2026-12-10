@@ -62,6 +62,41 @@ test "contacts: Identity opens Saved, local filtering works in both scopes, and 
   clock settle
   expect tree has "start-title"
 
+test "contacts: a full server page of contacts lists them and says older ones may be missing"
+  at "/me/server"
+  fail fetch "https:"
+  type "me-server-input" "http://localhost:4790"
+  tap "me-server-connect"
+  clock data
+  back
+  clock settle
+  tap "me-import"
+  clock settle
+  type "me-import-text" "legal winner thank year wave sausage worth useful legal winner thank yellow"
+  clock data
+  tap "me-import-save"
+  clock data
+  clock settle
+  tap "me-done"
+  clock settle
+  tap "trail-identity"
+  clock settle
+  request POST "/contacts-fixture/full-page-once" { }
+  tap "me-contacts"
+  clock settle
+  clock data
+  expect tree missing "contacts-error"
+  expect text "contacts-name-z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB" == "Workshop friend"
+  expect text "contacts-partial" == "Showing only your most recent contacts."
+  type "contacts-search" "nobody"
+  expect tree has "contacts-no-matches"
+  type "contacts-search" ""
+  tap "contacts-all"
+  clock data
+  clock settle
+  expect tree missing "contacts-partial"
+  expect text "contacts-name-z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB" == "Ada Fixture"
+
 test "contacts: Saved for a different identity is empty, not an error"
   at "/me/server"
   fail fetch "https:"

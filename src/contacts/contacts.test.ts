@@ -168,10 +168,11 @@ test('an anonymous identity makes no Saved requests and can load an empty All di
     scope: 'saved',
     visit: 1,
     rows: [],
+    partial: false,
     error: '',
   })
   expect(requests).toHaveLength(0)
-  expect(await all('')).toEqual({server, owner: '', scope: 'all', visit: 8, rows: [], error: ''})
+  expect(await all('')).toEqual({server, owner: '', scope: 'all', visit: 8, rows: [], partial: false, error: ''})
   expect(requests).toHaveLength(1)
 })
 
@@ -193,9 +194,10 @@ test('separate owner/server/visit keys survive overlapping source calls with no 
     scope: 'saved',
     visit: 12,
     rows: [],
+    partial: false,
     error: '',
   })
-  expect(await old).toEqual({server, owner, scope: 'saved', visit: 7, rows: [], error: ''})
+  expect(await old).toEqual({server, owner, scope: 'saved', visit: 7, rows: [], partial: false, error: ''})
 })
 
 test('a later-page network failure returns an error and no partial rows; retry starts at page one', async () => {
@@ -227,7 +229,7 @@ test('invalid directory bodies and looping continuation tokens cannot masquerade
   expect(requests).toHaveLength(2)
 })
 
-test('failed identity/profile reads and unpageable full AccountContacts results do not report success', async () => {
+test('failed identity and profile reads do not report success', async () => {
   wire(() => new Response(null, {status: 503}))
   expect(await saved()).toMatchObject({rows: [], error: "Couldn't load contacts."})
   wire((url) =>
@@ -236,7 +238,33 @@ test('failed identity/profile reads and unpageable full AccountContacts results 
       : new Response(null, {status: 503}),
   )
   expect(await saved()).toMatchObject({rows: [], error: "Couldn't load contacts."})
-  const requests = wire(() => envelope(Array.from({length: 100}, (_, i) => record(`contact-${i}`))))
-  expect(await saved()).toMatchObject({rows: [], error: "Couldn't load contacts."})
-  expect(requests).toHaveLength(1)
+})
+
+test('a full AccountContacts page lists its contacts as partial in Saved and still loads All', async () => {
+  const subjects = Array.from({length: 100}, (_, i) => `contact-${String(i).padStart(3, '0')}`)
+  wire((url) => {
+    if (url.pathname === '/api/AccountContacts') return envelope(subjects.map((id) => record(id, `Name ${id}`)))
+    if (url.pathname === '/api/Account') return account(url.searchParams.get('id')!, '')
+    expect(url.pathname).toBe('/api/ListAccounts')
+    return Response.json({accounts: [{id: 'contact-000', profile: {name: 'Public zero'}}, {id: 'stranger'}]})
+  })
+  const savedPage = await saved()
+  expect(savedPage).toMatchObject({error: '', partial: true})
+  expect(savedPage.rows).toHaveLength(100)
+  expect(savedPage.rows[0]).toMatchObject({id: 'contact-000', displayName: 'Name contact-000'})
+  const allPage = await all()
+  expect(allPage).toMatchObject({error: '', partial: false})
+  expect(allPage.rows.map((r) => [r.id, r.contactName])).toEqual([
+    ['contact-000', 'Name contact-000'],
+    ['stranger', ''],
+  ])
+})
+
+test('a Saved list shorter than a page is complete', async () => {
+  wire((url) =>
+    url.pathname === '/api/AccountContacts'
+      ? envelope(Array.from({length: 99}, (_, i) => record(`contact-${i}`, `Name ${i}`)))
+      : account(url.searchParams.get('id')!, ''),
+  )
+  expect(await saved()).toMatchObject({error: '', partial: false})
 })
