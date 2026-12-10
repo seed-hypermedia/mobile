@@ -1,9 +1,11 @@
 import {decode} from '../../src/crypto/cbor'
 import {profileAccount} from './profile-fixture'
 
-// The BIP39 test vector is the owner; these public IDs are deterministic profile rows.
-const ada = 'z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB'
-const robin = 'z6MkpVa5nMUR5ZaUEyV1SE48KTNbwTuHRd83RwLgMKc4nGU3'
+// The BIP39 test vector is the owner. These two accounts belong to this fixture alone (ed25519 keys of
+// sha256("contacts-fixture-ada") and sha256("contacts-fixture-robin")), so naming them never renames an account
+// another fixture serves, such as the bookmark fixture's unnamed z6MkfzKM… account.
+const ada = 'z6MkneQquFpmkPtR3ZVtwqmX23HrBLscVT3861iB8CArivmh'
+const robin = 'z6MkqEAgrWABJPZWVem8fqr2cEs2cVNEVaExVSaW7oUBywLa'
 const accounts = [
   {id: ada, profile: {name: 'Ada Fixture'}},
   {id: robin, profile: {name: 'Robin Fixture'}},

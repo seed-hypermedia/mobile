@@ -25,26 +25,26 @@ test "contacts: Identity opens Saved, local filtering works in both scopes, and 
   clock data
   expect text "contacts-title" == "Contacts"
   expect state contactsScope == "saved"
-  expect text "contacts-name-z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB" == "Workshop friend"
-  expect tree missing "contacts-row-z6MkpVa5nMUR5ZaUEyV1SE48KTNbwTuHRd83RwLgMKc4nGU3"
+  expect text "contacts-name-z6MkneQquFpmkPtR3ZVtwqmX23HrBLscVT3861iB8CArivmh" == "Workshop friend"
+  expect tree missing "contacts-row-z6MkqEAgrWABJPZWVem8fqr2cEs2cVNEVaExVSaW7oUBywLa"
   type "contacts-search" "  ADA  "
-  expect tree has "contacts-row-z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB"
+  expect tree has "contacts-row-z6MkneQquFpmkPtR3ZVtwqmX23HrBLscVT3861iB8CArivmh"
   type "contacts-search" "workshop"
   tap "contacts-all"
   clock data
   clock settle
-  expect text "contacts-name-z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB" == "Ada Fixture"
-  expect tree missing "contacts-row-z6MkpVa5nMUR5ZaUEyV1SE48KTNbwTuHRd83RwLgMKc4nGU3"
+  expect text "contacts-name-z6MkneQquFpmkPtR3ZVtwqmX23HrBLscVT3861iB8CArivmh" == "Ada Fixture"
+  expect tree missing "contacts-row-z6MkqEAgrWABJPZWVem8fqr2cEs2cVNEVaExVSaW7oUBywLa"
   type "contacts-search" "unmatched"
   expect tree has "contacts-no-matches"
   expect tree missing "contacts-empty"
-  expect tree missing "contacts-row-z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB"
+  expect tree missing "contacts-row-z6MkneQquFpmkPtR3ZVtwqmX23HrBLscVT3861iB8CArivmh"
   type "contacts-search" ""
-  expect text "contacts-name-z6MkpVa5nMUR5ZaUEyV1SE48KTNbwTuHRd83RwLgMKc4nGU3" == "Robin Fixture"
+  expect text "contacts-name-z6MkqEAgrWABJPZWVem8fqr2cEs2cVNEVaExVSaW7oUBywLa" == "Robin Fixture"
   tap "contacts-saved"
   clock data
   clock settle
-  expect tree missing "contacts-row-z6MkpVa5nMUR5ZaUEyV1SE48KTNbwTuHRd83RwLgMKc4nGU3"
+  expect tree missing "contacts-row-z6MkqEAgrWABJPZWVem8fqr2cEs2cVNEVaExVSaW7oUBywLa"
   tap "contacts-back"
   clock settle
   expect tree has "me-contacts"
@@ -52,7 +52,7 @@ test "contacts: Identity opens Saved, local filtering works in both scopes, and 
   tap "me-contacts"
   clock settle
   clock data
-  tap "contacts-row-z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB"
+  tap "contacts-row-z6MkneQquFpmkPtR3ZVtwqmX23HrBLscVT3861iB8CArivmh"
   clock settle
   clock data
   expect text "author-title" == "Ada Fixture"
@@ -86,7 +86,7 @@ test "contacts: a full server page of contacts lists them and says older ones ma
   clock settle
   clock data
   expect tree missing "contacts-error"
-  expect text "contacts-name-z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB" == "Workshop friend"
+  expect text "contacts-name-z6MkneQquFpmkPtR3ZVtwqmX23HrBLscVT3861iB8CArivmh" == "Workshop friend"
   expect text "contacts-partial" == "Showing only your most recent contacts."
   type "contacts-search" "nobody"
   expect tree has "contacts-no-matches"
@@ -95,7 +95,7 @@ test "contacts: a full server page of contacts lists them and says older ones ma
   clock data
   clock settle
   expect tree missing "contacts-partial"
-  expect text "contacts-name-z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB" == "Ada Fixture"
+  expect text "contacts-name-z6MkneQquFpmkPtR3ZVtwqmX23HrBLscVT3861iB8CArivmh" == "Ada Fixture"
 
 test "contacts: Saved for a different identity is empty, not an error"
   at "/me/server"
@@ -146,7 +146,7 @@ test "contacts: People opens All without an identity; a failed load can retry an
   clock data
   clock settle
   expect tree missing "contacts-error"
-  expect text "contacts-name-z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB" == "Ada Fixture"
+  expect text "contacts-name-z6MkneQquFpmkPtR3ZVtwqmX23HrBLscVT3861iB8CArivmh" == "Ada Fixture"
   tap "contacts-back"
   clock settle
   expect tree has "search-title"
@@ -157,8 +157,8 @@ test "contacts: People opens All without an identity; a failed load can retry an
   clock settle
   clock data
   expect state contactsQuery == "robin fixture"
-  expect tree missing "contacts-row-z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB"
-  tap "contacts-row-z6MkpVa5nMUR5ZaUEyV1SE48KTNbwTuHRd83RwLgMKc4nGU3"
+  expect tree missing "contacts-row-z6MkneQquFpmkPtR3ZVtwqmX23HrBLscVT3861iB8CArivmh"
+  tap "contacts-row-z6MkqEAgrWABJPZWVem8fqr2cEs2cVNEVaExVSaW7oUBywLa"
   clock settle
   clock data
   expect text "author-title" == "Robin Fixture"
