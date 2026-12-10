@@ -52,6 +52,8 @@ component PageDetailsScreen
     openVersion: action
     ask: action
     search: action
+    // Opens this page's public Activity (#14) in place of the sheet.
+    activity: action
     // The visible Seed page failed to load: nothing about it is proven, so the sheet says so, as the pill does.
     failed: bool
     // A web page: what its frame settled on ("loading", "loaded", "failed") and the URL it committed (empty unless
@@ -250,6 +252,12 @@ component PageDetailsScreen
             row align-items="center" gap=10
               image "symbol:search" aria-hidden=true
               text "Search or enter address"
+          // A Seed page's public Activity (#14): its published versions and citations.
+          if kind == "seed" and uid != "" and not failed
+            button press=activity min-height=44 testId=pdTid(active, "document-activity")
+              row align-items="center" gap=10
+                image "symbol:notifications" aria-hidden=true
+                text "Activity"
           button press=ask min-height=44 testId=pdTid(active, "details-ask")
             row align-items="center" gap=10
               image "symbol:sparkles" aria-hidden=true
