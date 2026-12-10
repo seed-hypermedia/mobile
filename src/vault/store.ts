@@ -92,6 +92,8 @@ export class VaultStore {
   private pending: PendingConnection | null = null
   private generation = 0
   private confirmed: Confirmed | null = null
+  /** An identity change is in memory but not yet on disk (its write failed); nothing is sent until it is. */
+  private uncommitted = false
   private failures = 0
   private connectError = ''
   private warning = ''
@@ -145,6 +147,16 @@ export class VaultStore {
       if ((e as {code?: string}).code !== 'EEXIST') throw e
     }
     await this.storage.fs.atomicWriteFile(VAULT_FILE, new TextEncoder().encode(serializeEnvelope(this.envelope)))
+    this.uncommitted = false
+  }
+
+  /**
+   * Writes any identity change still held only in memory (its first write failed) before anything leaves the device.
+   * A connection or sync sends this.state, so without this a retry could send a deletion whose confirmation withdrawal
+   * never reached the disk, and a relaunch from the older file would call the key synced. Throws if the write fails.
+   */
+  private async commitBeforeSend(): Promise<void> {
+    if (this.uncommitted) await this.persist()
   }
 
   private remoteName(): string {
@@ -294,12 +306,12 @@ export class VaultStore {
           [id]: Math.max(now, account.createTime, this.state.deletedAccounts?.[id] ?? 0),
         }
         this.unconfirm(id)
-        changed = true
+        changed = this.uncommitted = true
       } else {
         if (!key && !removed.has(id)) unpublished = true
         if (key && (account.name ?? '') !== (key.name || id)) {
           account.name = key.name || id
-          changed = true
+          changed = this.uncommitted = true
         }
         accounts.push(account)
       }
@@ -313,7 +325,7 @@ export class VaultStore {
       accounts.push({seed, name: key.name || id, createTime: key.createdAt, delegations: []})
       delete this.state.deletedAccounts?.[id]
       this.unconfirm(id)
-      changed = true
+      changed = this.uncommitted = true
       await yieldCryptoTurn()
     }
     if (changed) {
@@ -321,8 +333,9 @@ export class VaultStore {
       if (this.envelope!.remote) this.envelope!.remote.localVersion++
       await this.persist()
     }
-    // Markers are dropped only after the tombstones are on disk; a marker for an account the vault does not hold is spent.
-    if (removeMissing) clearRemovedKeys(this.secrets, [...removed])
+    // Markers are dropped only after the tombstones are on disk (an earlier failed write leaves them in memory only);
+    // a marker for an account the vault does not hold is spent.
+    if (removeMissing && !this.uncommitted) clearRemovedKeys(this.secrets, [...removed])
     // Identities the vault holds but the Keychain map lacks were never published (or publishing was cut short): publish them.
     if (unpublished) await this.publishKeys()
     return changed
@@ -355,7 +368,7 @@ export class VaultStore {
         delete this.state.deletedAccounts?.[id]
       }
       this.unconfirm(id)
-      changed = true
+      changed = this.uncommitted = true
       await yieldCryptoTurn()
     }
     if (changed && this.envelope?.remote) this.envelope.remote.localVersion++
@@ -435,6 +448,7 @@ export class VaultStore {
       const url = normalizeVaultOriginURL(payload.vaultUrl)
       if (url !== pending.vaultUrl) throw new Error(`Vault URL mismatch: expected ${pending.vaultUrl}, got ${url}`)
       await this.reconcile(now)
+      await this.commitBeforeSend()
       const secret = b64url.decode(payload.secret)
       const beforeKeys = loadKeys(this.secrets)
       const result = await finishConnection({
@@ -491,6 +505,7 @@ export class VaultStore {
     if (!remote || this.locked) return this.status()
     try {
       await this.reconcile(now)
+      await this.commitBeforeSend()
       const beforeKeys = loadKeys(this.secrets)
       let candidate = this.state
       let synced: State | null = null
