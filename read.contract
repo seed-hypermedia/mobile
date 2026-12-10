@@ -467,6 +467,10 @@ component DocScreen
             row width=22 height=22 border-radius=6 align-items="center" justify-content="center" flex-shrink=0 background-color="brand.fill" aria-hidden=true
               text siteLabel.slice(0, 1).toUpperCase() font="-exact-caption1" font-size="min(-exact-caption1, 12px)" font-weight=700 color="ink.on-brand"
           text (loaded ? siteLabel : "") font="-exact-subheadline" color="-exact-secondary-label" white-space="nowrap" overflow="hidden" text-overflow="ellipsis" flex=1 min-width=0 testId=tid(active, "doc-site")
+        // With no toolbar, the destination's own Bookmark sits in the row. It saves this exact version or block on the
+        // feed's gateway (readContextServer reads the entry's bookmarkServer), not the feed.
+        if eventDestination
+          BookmarkStar(saved=readSavedUrls.includes(page.bookmarkUrl), enabled=(readShelfReady and loaded and not loading and page.bookmarkUrl != ""), reason="No saveable document is loaded.", toggle=toggleCurrent, testId=tid(active, "bookmark-star"))
         if page.dirHref != ""
           button press=openDir(page.uid) aria-label="Directory" min-width=44 min-height=44 testId=tid(active, "open-directory")
             image "symbol:list" color="-exact-label"
