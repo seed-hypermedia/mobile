@@ -502,6 +502,27 @@ test "search: a malformed address-like draft is never searched and is shown as u
   expect state readSearch.kind == "malformed"
   expect tree has "site-url-invalid"
   expect state readSearch.hits == []
+  type "site-url" "//fixture.example/x?q=fixture"
+  clock data
+  clock settle
+  expect state readSearch.kind == "malformed"
+  expect tree has "site-url-invalid"
+  expect tree missing "search-network"
+  expect state readSearch.hits == []
+  type "site-url" "fixture.example /x?q=fixture"
+  clock data
+  clock settle
+  expect state readSearch.kind == "malformed"
+  expect tree has "site-url-invalid"
+  expect tree missing "search-network"
+  expect state readSearch.hits == []
+  type "site-url" "intranet /fixture#x"
+  clock data
+  clock settle
+  expect state readSearch.kind == "malformed"
+  expect tree has "site-url-invalid"
+  expect tree missing "search-network"
+  expect state readSearch.hits == []
   type "site-url" "fixture notes"
   clock data
   clock settle

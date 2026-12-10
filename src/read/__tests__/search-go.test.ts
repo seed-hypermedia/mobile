@@ -136,6 +136,18 @@ const inputForms: [input: string, address: boolean, searched: boolean][] = [
   ['localhost:99999/x', false, false],
   ['exa%mple.com/x?q=1', false, false],
   ['[::1/path', false, false],
+  // Ion's review at a888095: network-path references and a host with a stray space before its path or query.
+  ['//host/path?q=1', false, false], // Browse cannot open a network-path reference: malformed, never searched
+  ['//hyper.media/doc#blk', false, false],
+  ['example.com /path?q=1', false, false],
+  ['example.com ?q=1', false, false],
+  ['intranet /notes#x', false, false],
+  ['hyper.media is great', false, false], // a dotted first token is a host: an address that cannot be opened
+  ['localhost:4790 /x', false, false],
+  // Ordinary multi-word text still searches, including a sentence ending in a dot or a word with a colon at its end.
+  ['mr. smith', false, true],
+  ['note: buy milk', false, true],
+  ['how to use a/b tests', false, true],
   ['how to use a/b tests', false, true], // a slash after words is words
 ]
 

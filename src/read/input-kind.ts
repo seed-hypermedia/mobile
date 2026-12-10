@@ -30,24 +30,42 @@ function browseHost(value: string): string | null {
   }
 }
 
-/** Classifies trimmed typed text; see InputKind. */
+/**
+ * Classifies trimmed typed text; see InputKind. Address-likeness is decided first, before any fallback to words, so
+ * no address-like draft can reach Search:
+ * - a link with a scheme (`://`, `hm:`) is a link, even with spaces in it;
+ * - a network-path reference (`//host/path?q`) is address-like;
+ * - so is a draft whose first whitespace-delimited token is host-shaped: a dot inside it (as written, or as Browse
+ *   normalizes an internationalized dot), a colon with something after it (a port), or a single label followed by a
+ *   path, a non-empty query or fragment, whether directly or after a stray space (`example.com /path?q`).
+ * An address-like draft Browse parses (with no whitespace in its host) is an address (or a bare `host`); one it cannot
+ * parse is `malformed`. Everything else, ordinary multi-word text included, is words.
+ */
 export function inputKind(input: string): InputKind {
   const value = input.trim()
   if (!value) return ''
   if (value.includes('://') || value.toLowerCase().startsWith('hm:')) return 'link'
-  const cut = Math.min(...['/', '?', '#'].map((c) => value.indexOf(c)).filter((i) => i >= 0), value.length)
-  const host = value.slice(0, cut)
-  if (host === '' || /\s/.test(host)) return 'words'
-  const qualified = value[cut] === '/' || cut < value.length - 1
-  const hostname = browseHost(value)
-  // "Looks like an address" is decided apart from "can be opened": a host-like shape Browse cannot parse is never
-  // sent to Search either.
-  if (!hostname) return host.includes('.') || host.includes(':') || (cut < value.length && qualified) ? 'malformed' : 'words'
-  // A dotted host as Browse normalizes it (hyper.media, bücher。example, café.example), or any host with a port.
-  if (hostname.includes('.') || host.includes(':')) return cut === value.length && !host.includes(':') ? 'host' : 'address'
-  // A single-label host: followed by a path (a `/`, even with nothing after it), or by a non-empty query or fragment.
-  // A bare trailing `?` or `#` ends a word ("what?", "c#"); one word alone is words.
-  return cut < value.length && qualified ? 'address' : 'words'
+  const networkPath = value.startsWith('//')
+  const body = networkPath ? value.slice(2) : value
+  const first = body.split(/\s/, 1)[0]!
+  const cut = Math.min(...['/', '?', '#'].map((c) => first.indexOf(c)).filter((i) => i >= 0), first.length)
+  const host = first.slice(0, cut)
+  const after = body.slice(first.length).trimStart()
+  const strayQualifier = after !== '' && '/?#'.includes(after[0]!)
+  const firstHostname = host === '' ? null : browseHost(host)
+  // A dot that ends the word ("Mr.", "e.g." at a sentence end) is punctuation, not a host.
+  const dotted = (host.includes('.') && !host.endsWith('.')) || !!firstHostname?.replace(/\.$/, '').includes('.')
+  const port = /:./.test(host)
+  const qualified = cut < first.length && (first[cut] === '/' || cut < first.length - 1)
+  const addressLike =
+    networkPath || (host !== '' && (dotted || port || qualified || (strayQualifier && /^[\p{L}\p{M}\p{N}_-]+$/u.test(host))))
+  if (!addressLike) return 'words'
+  const hostname = browseHost(body)
+  // Browse cannot open a host followed by a space (`example.com /path`), nor a network-path reference (it reads
+  // `https:////host` as having no host): address-like but malformed.
+  if (!hostname || strayQualifier || networkPath) return 'malformed'
+  if (hostname.includes('.') || port) return first === body && cut === first.length && !port ? 'host' : 'address'
+  return qualified ? 'address' : 'words'
 }
 
 /** Whether the kind is offered Open (and, for a schemeless or web link, Browse). */
