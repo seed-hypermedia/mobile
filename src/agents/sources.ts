@@ -105,7 +105,9 @@ export function pageContext(kind: string, address: string, version: string, fram
   return none('', '')
 }
 
-/** Exact's test-server discovery reads this literal from the imported data module. */
+import {fixtureOrigins} from '../fixture-origins'
+
+/** The default mock agents origin, as unit tests use it; a test build may move it (app.ts's SEED_AGENTS_MOCK). */
 export const MOCK_AGENTS_URL = 'http://127.0.0.1:3068'
 let testSigner: AgentSigner | undefined
 const sessionEvents = new Map<string, SessionEvent[]>()
@@ -120,7 +122,7 @@ const owner = (base: string, account: string) => `${base}|${account}`
 function signer(store: any, base: string, account: string): AgentSigner {
   // A fixture identity is never eligible for a real endpoint, even if settings change mid-test.
   if (testSigner?.accountId === account) {
-    if (base !== MOCK_AGENTS_URL) throw new Error('The test identity can only use the local mock agents server.')
+    if (base !== fixtureOrigins.agentsMock) throw new Error('The test identity can only use the local mock agents server.')
     return testSigner
   }
   const value = signerFor(store, account)
@@ -235,7 +237,7 @@ export const sources: Partial<Sources> = {
   // Only the unlinked /agents-test route invokes this source. It never reads or persists device keys.
   agentsUseTestKey: () => {
     testSigner = agentSignerFromSeed(crypto.getRandomValues(new Uint8Array(32)))
-    return {id: testSigner.accountId, url: MOCK_AGENTS_URL, error: ''}
+    return {id: testSigner.accountId, url: fixtureOrigins.agentsMock, error: ''}
   },
   agentsNormalizeServer: ([input]) => {
     try {
