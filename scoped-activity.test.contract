@@ -4,7 +4,9 @@ test "signed-out activity separates the space and its exact home and reopens bot
   type "me-server-input" "http://localhost:4790"
   tap "me-server-connect"
   clock data
-  tap "tab-read"
+  back
+  clock settle
+  tap "me-done"
   clock settle
   clock data
   tap "open-site"
@@ -66,7 +68,9 @@ test "retry the public document feed, then open the thread and exact citing bloc
   type "me-server-input" "http://localhost:4790"
   tap "me-server-connect"
   clock data
-  tap "tab-read"
+  back
+  clock settle
+  tap "me-done"
   clock settle
   clock data
   tap "open-site"
