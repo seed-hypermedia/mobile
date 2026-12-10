@@ -1,4 +1,6 @@
+import {directoryPage} from './directory-pages'
 import {decode} from '../../src/crypto/cbor'
+import {PORT} from './ports'
 
 // Fixed API responses for the local reader and bookmark Contracts.
 // routes.ts reserves localhost for this site; it never proxies to a live server.
@@ -65,7 +67,7 @@ const glossaryButton = {
     id: 'browse',
     type: 'Button',
     text: 'Open ordinary HTTP',
-    link: 'HTTP://127.0.0.1:4790/activity/hm/api/config?x=%2f&x=a+b#part',
+    link: `HTTP://127.0.0.1:${PORT}/activity/hm/api/config?x=%2f&x=a+b#part`,
   },
 }
 // The frame must mount even if this reserved domain never resolves.
@@ -90,6 +92,20 @@ const rows = pages.map((name) => ({
   metadata: {name},
   authors: [site],
 }))
+const bookmarkRow = {path: ['bookmark-fixture'], metadata: {name: 'Latest fixture'}}
+const directoryRows = new Map([
+  [site, rows.map(({id, ...row}) => ({...row, path: id.path}))],
+  [bookmarkUid, [bookmarkRow]],
+])
+
+export async function queryReadFixture(req: Request): Promise<Response> {
+  try {
+    return Response.json(await directoryPage(req, directoryRows))
+  } catch {
+    return Response.json({error: 'Malformed fixture request'}, {status: 400})
+  }
+}
+
 const api = (json: unknown) => Response.json({json})
 
 export function isBookmarkDocumentFixture(url: URL): boolean {
@@ -223,7 +239,7 @@ export function readFixture(url: URL): Response {
     case '/api/Query': {
       const [include] = JSON.parse(url.searchParams.get('includes') ?? '[]')
       if (include?.space === bookmarkUid && include.path === '' && include.mode === 'AllDescendants')
-        return api({results: [{path: ['bookmark-fixture'], metadata: {name: 'Latest fixture'}}]})
+        return api({results: [bookmarkRow]})
       if (include?.space === bookmarkUid && include.path === appPath && include.mode === 'Children')
         return api({results: [appTool, appPage]})
       if (include?.space === bookmarkUid && [discussionPath, encodedDiscussionPath, '/bookmark-fixture'].includes(include.path) && include.mode === 'Children')

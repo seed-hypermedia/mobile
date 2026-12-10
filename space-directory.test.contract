@@ -25,6 +25,8 @@ test "find a collection, agent and app alongside documents in the current space"
   clock settle
   clock data
   type "directory-search" "Clerk"
+  clock +250
+  clock data
   clock settle
   expect text "dir-title-0" == "Clerk"
   expect text "dir-kind-0" == "Agent"
@@ -36,6 +38,8 @@ test "find a collection, agent and app alongside documents in the current space"
   clock data
   clock settle
   type "directory-search" "CRM"
+  clock +250
+  clock data
   clock settle
   expect text "dir-kind-0" == "App"
   tap "dir-row-0"
@@ -46,6 +50,8 @@ test "find a collection, agent and app alongside documents in the current space"
   clock data
   clock settle
   type "directory-search" "Issue Tracker"
+  clock +250
+  clock data
   clock settle
   expect text "dir-kind-0" == "Collection"
   tap "dir-row-0"

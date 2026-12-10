@@ -1,12 +1,14 @@
 // Test-only, closed-world Seed read API. Never forwards to a hosted service.
 import data from './read15-fixtures.json'
+import {directoryPage} from './directory-pages'
+import {largeDirectoryRows} from './large-directory'
+import {READ15_PORTS} from './ports'
 
 type Spec = {metadata: {name: string; type?: string}; text: string; embed?: string; isCollection?: boolean}
-const specs: Record<string, Spec> = data.documents
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'Content-Type, Accept',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Cache-Control': 'no-store',
 }
 const routes = new Set([
@@ -15,6 +17,7 @@ const routes = new Set([
   '/api/Resource',
   '/api/ResourceMetadata',
   '/api/Query',
+  '/api/QueryDocuments',
   '/api/ListComments',
   // The redesigned reader reads each page's citation and comment counts (margin notes, Page details).
   '/api/InteractionSummary',
@@ -44,7 +47,13 @@ const comments = (data.comments.items as CommentSpec[]).map((c) => ({
 }))
 const commentsOn = (path: string) => comments.filter((c) => c.targetPath === `/${path}`)
 
-export function createRead15Fixture(label = 'primary') {
+export function createRead15Fixture(label = 'primary', large = false) {
+  const specs: Record<string, Spec> = large ? {
+    '': {metadata: {name: 'Large space'}, text: 'Synthetic directory fixture with 2,550 documents.'},
+    ...Object.fromEntries(largeDirectoryRows.map(({path, metadata}) => [
+      path.join('/'), {metadata, text: `${metadata.name} in the large directory fixture.`},
+    ])),
+  } : data.documents
   let failDirectory = false
   const counts = {
     injectedFailures: 0,
@@ -198,7 +207,8 @@ export function createRead15Fixture(label = 'primary') {
         return json({error: 'Unknown fixture route'}, 404)
     }
   }
-  function handle(req: Request): Response {
+  const directoryRows = new Map([[data.uid, rows]])
+  async function handle(req: Request): Promise<Response> {
     const url = new URL(req.url)
     // Observing counts must not change the evidence. No HTTP reset; restart or compare snapshots.
     if (req.method === 'GET' && url.pathname === '/_counts') return json(snapshot())
@@ -207,7 +217,8 @@ export function createRead15Fixture(label = 'primary') {
     bump(counts.byPath, url.pathname)
     bump(counts.byRequest, `${req.method} ${url.pathname}${url.search}`)
     if (req.method === 'GET') counts.get++
-    const write = !['GET', 'HEAD', 'OPTIONS'].includes(req.method)
+    const pagedRead = req.method === 'POST' && url.pathname === '/api/QueryDocuments'
+    const write = !pagedRead && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)
     if (write) counts.writes++
     const unknown = !routes.has(url.pathname)
     if (unknown) counts.unknown++
@@ -215,6 +226,19 @@ export function createRead15Fixture(label = 'primary') {
     if (write || (unknown && ['GET', 'HEAD'].includes(req.method))) counts.sideEffects++
     let response: Response
     if (req.method === 'OPTIONS') response = new Response(null, {status: 204, headers: CORS})
+    else if (pagedRead) {
+      if (failDirectory) {
+        failDirectory = false
+        counts.injectedFailures++
+        response = json({error: 'Injected directory outage'}, 503)
+      } else {
+        try {
+          response = json(await directoryPage(req, directoryRows))
+        } catch {
+          response = json({error: 'Malformed fixture request'}, 400)
+        }
+      }
+    }
     else if (req.method !== 'GET') response = json({error: 'Read-only fixture'}, 405)
     else {
       try {
@@ -242,19 +266,19 @@ export function createRead15Fixture(label = 'primary') {
 export const read15 = createRead15Fixture()
 export const read15Secondary = createRead15Fixture('secondary')
 
-/** Same process as Exact's 4790 server: exit tears down both listeners. Fail loudly on occupied ports. */
+/** Same process as Exact's combined test server: exit tears down both listeners. Fail loudly on occupied ports. */
 export function startRead15Fixtures() {
   const servers: ReturnType<typeof Bun.serve>[] = []
   try {
     for (const [port, fixture] of [
-      [4791, read15],
-      [4792, read15Secondary],
+      [READ15_PORTS[0], read15],
+      [READ15_PORTS[1], read15Secondary],
     ] as const)
       servers.push(Bun.serve({hostname: '127.0.0.1', port, fetch: fixture.handle}))
   } catch (error) {
     for (const server of servers) server.stop(true)
     throw error
   }
-  console.log('READ15 read-only fixtures: http://127.0.0.1:4791 + http://127.0.0.1:4792; GET /_counts')
+  console.log(`READ15 read-only fixtures: http://127.0.0.1:${READ15_PORTS[0]} + http://127.0.0.1:${READ15_PORTS[1]}; GET /_counts`)
   return servers
 }
