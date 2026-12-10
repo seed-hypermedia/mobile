@@ -25,6 +25,16 @@ shape MeReply
   error: string
   value: string
 
+// A create or import reply carries its own request's record: the screen visit it was sent from and the signer chosen
+// then. Its completion makes the new key current only when both still hold, so overlapping requests can never take each
+// other's record.
+shape MeAdded
+  ok: bool
+  error: string
+  value: string
+  visit: string
+  signer: string
+
 shape MeCheck
   kind: string
   valid: bool
@@ -180,7 +190,8 @@ component MeScreen
             text "Seed" flex=1
             text "Built with Exact" color="-exact-secondary-label"
       dialog id="me-remove" role="alertdialog" aria-label="Remove this identity?"
-        text meRemoveText(meKeyScope(aimed, vaultScope, vaultIds)) testId="me-remove-text"
+        // Definite remote-removal wording only for a key the vault confirmed holding (syncedIds); otherwise "may".
+        text meRemoveText(meKeyScope(aimed, vaultScope, syncedIds)) testId="me-remove-text"
         button press=remove destructive=true commandfor="me-remove" command="close" testId="me-remove-confirm"
           text "Remove"
         button commandfor="me-remove" command="close" testId="me-remove-cancel"
@@ -208,8 +219,9 @@ component MeIdentityScreen
     hideExport: action
     copyExport: action
     shareExport: action
-    // Identities a connected remote vault holds: removing one of them removes it from the vault.
-    vaultIds: string[]
+    // Identities a connected remote vault confirmed holding (VaultStatus.syncedIds): removing one of them removes it
+    // from the vault on every device; any other key gets the conservative "may" wording.
+    syncedIds: string[]
     vaultScope: string
   // RN parity: the account ID can be copied or shared from the identity screen.
   action copyId(id: string)
@@ -286,7 +298,7 @@ component MeIdentityScreen
         button commandfor="me-export" command="close"
           text "Cancel"
       dialog id="me-remove-detail" role="alertdialog" aria-label="Remove this identity?"
-        text meRemoveText(meKeyScope(uid, vaultScope, vaultIds)) testId="me-remove-detail-text"
+        text meRemoveText(meKeyScope(uid, vaultScope, syncedIds)) testId="me-remove-detail-text"
         button press=remove destructive=true commandfor="me-remove-detail" command="close" testId="me-identity-remove-confirm"
           text "Remove"
         button commandfor="me-remove-detail" command="close"

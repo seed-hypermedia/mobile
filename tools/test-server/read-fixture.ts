@@ -1,4 +1,6 @@
+import {directoryPage} from './directory-pages'
 import {decode} from '../../src/crypto/cbor'
+import {PORT} from './ports'
 
 // Fixed API responses for the local reader and bookmark Contracts.
 // routes.ts reserves localhost for this site; it never proxies to a live server.
@@ -65,7 +67,7 @@ const glossaryButton = {
     id: 'browse',
     type: 'Button',
     text: 'Open ordinary HTTP',
-    link: 'HTTP://127.0.0.1:4790/activity/hm/api/config?x=%2f&x=a+b#part',
+    link: `HTTP://127.0.0.1:${PORT}/activity/hm/api/config?x=%2f&x=a+b#part`,
   },
 }
 // The frame must mount even if this reserved domain never resolves.
@@ -90,6 +92,20 @@ const rows = pages.map((name) => ({
   metadata: {name},
   authors: [site],
 }))
+const bookmarkRow = {path: ['bookmark-fixture'], metadata: {name: 'Latest fixture'}}
+const directoryRows = new Map([
+  [site, rows.map(({id, ...row}) => ({...row, path: id.path}))],
+  [bookmarkUid, [bookmarkRow]],
+])
+
+export async function queryReadFixture(req: Request): Promise<Response> {
+  try {
+    return Response.json(await directoryPage(req, directoryRows))
+  } catch {
+    return Response.json({error: 'Malformed fixture request'}, {status: 400})
+  }
+}
+
 const api = (json: unknown) => Response.json({json})
 
 export function isBookmarkDocumentFixture(url: URL): boolean {
@@ -126,10 +142,40 @@ export function readFixture(url: URL): Response {
           activitySummary: {commentCount: 1, latestChangeTime: {seconds: '1738368000'}},
         })
       break
+    case '/api/ListEvents': {
+      const scope = url.searchParams.get('filterResource')
+      const types: string[] = JSON.parse(url.searchParams.get('filterEventType') ?? '[]')
+      const cursor = url.searchParams.get('pageToken')
+      const actor = {metadata: {name: 'Fixture writer'}}
+      const docId = (uid: string, path: string[]) => ({uid, path, version: oldVersion})
+      const rootUpdate = {id: 'root', type: 'doc-update', time: '2026-12-06T12:00:00Z', author: actor, docId: docId(site, []), document: {metadata: {name: 'Hypermedia'}}}
+      const childUpdate = {id: 'child', type: 'doc-update', time: '2026-12-05T12:00:00Z', author: actor, docId: docId(site, ['glossary']), document: {metadata: {name: 'Glossary'}}}
+      const thread = {id: 'thread', type: 'comment', time: '2026-12-04T12:00:00Z', author: actor, commentId: replyId, comment: discussionReply, target: {metadata: {name: 'Bookmark discussion fixture'}}}
+      const citation = {id: 'cite', type: 'citation', citationType: 'd', time: '2026-12-03T12:00:00Z', author: actor, source: {id: {...docId(bookmarkUid, ['bookmark-fixture']), blockRef: 'wanted'}}, target: {metadata: {name: 'Bookmark discussion fixture'}}}
+      if (scope === `${root}*` && types.includes('Ref'))
+        return api(cursor ? {events: [rootUpdate, childUpdate], nextPageToken: ''} : {events: [rootUpdate], nextPageToken: 'older'})
+      if (scope === root && types.includes('Ref')) return api({events: [rootUpdate], nextPageToken: ''})
+      if (scope === discussionRef) return api({events: [...(types.includes('Comment') ? [thread] : []), ...(types.includes('doc/Link') ? [citation] : [])], nextPageToken: ''})
+      return api({events: [], nextPageToken: ''})
+    }
     case '/api/ResourceMetadata':
+      if (id === root) return api({metadata: {name: 'Hypermedia'}})
       if (id === discussionRef || id === encodedDiscussionRef) return api({metadata: {name: 'Bookmark discussion fixture'}})
       break
     case '/api/Resource': {
+      // A document moved to moved-target (page-details' moved-range case); the target has a real version CID, so a
+      // pinned link to it reopens.
+      if (id === `hm://${bookmarkUid}/moved-fixture`)
+        return api({type: 'redirect', redirectTarget: {id: `hm://${bookmarkUid}/moved-target`}})
+      if (id === `hm://${bookmarkUid}/moved-target` || id === `hm://${bookmarkUid}/moved-target?v=${replyVersion}`)
+        return api({type: 'document', document: {
+          account: bookmarkUid, path: '/moved-target', version: replyVersion, updateTime: '2025-01-01T00:00:00Z',
+          metadata: {name: 'Moved fixture'}, authors: [],
+          content: [
+            {block: {id: 'other', type: 'Paragraph', text: 'Not the saved block.'}},
+            {block: {id: 'wanted', type: 'Code', text: 'moved block text'}},
+          ],
+        }})
       if (id === appRef)
         return api({type: 'document', document: {
           account: bookmarkUid, path: appPath, version: oldVersion,
@@ -193,7 +239,7 @@ export function readFixture(url: URL): Response {
     case '/api/Query': {
       const [include] = JSON.parse(url.searchParams.get('includes') ?? '[]')
       if (include?.space === bookmarkUid && include.path === '' && include.mode === 'AllDescendants')
-        return api({results: [{path: ['bookmark-fixture'], metadata: {name: 'Latest fixture'}}]})
+        return api({results: [bookmarkRow]})
       if (include?.space === bookmarkUid && include.path === appPath && include.mode === 'Children')
         return api({results: [appTool, appPage]})
       if (include?.space === bookmarkUid && [discussionPath, encodedDiscussionPath, '/bookmark-fixture'].includes(include.path) && include.mode === 'Children')

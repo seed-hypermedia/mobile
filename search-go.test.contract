@@ -472,3 +472,95 @@ test "search: a schemeless address with spaces in its path is never searched"
   expect state readSearch.kind == "words"
   expect tree missing "site-url-open"
   expect tree has "search-hit-0"
+
+// Ion's review of #13 at 1e73907: a draft shaped like an address that cannot be parsed is not sent to Search, and is
+// shown as an address that cannot be opened; plain words still search.
+test "search: a malformed address-like draft is never searched and is shown as unopenable"
+  at "/me/server"
+  fail fetch "https:"
+  type "me-server-input" "http://localhost:4790"
+  tap "me-server-connect"
+  clock data
+  back
+  clock settle
+  tap "me-done"
+  clock settle
+  clock data
+  tap "trail-address"
+  clock settle
+  type "site-url" "localhost:99999/fixture"
+  clock data
+  clock settle
+  expect state readSearch.kind == "malformed"
+  expect tree has "site-url-invalid"
+  expect tree missing "site-url-open"
+  expect tree missing "search-network"
+  expect state readSearch.hits == []
+  type "site-url" "exa%mple.fixture/x?q=1"
+  clock data
+  clock settle
+  expect state readSearch.kind == "malformed"
+  expect tree has "site-url-invalid"
+  expect state readSearch.hits == []
+  type "site-url" "//fixture.example/x?q=fixture"
+  clock data
+  clock settle
+  expect state readSearch.kind == "malformed"
+  expect tree has "site-url-invalid"
+  expect tree missing "search-network"
+  expect state readSearch.hits == []
+  type "site-url" "fixture.example /x?q=fixture"
+  clock data
+  clock settle
+  expect state readSearch.kind == "malformed"
+  expect tree has "site-url-invalid"
+  expect tree missing "search-network"
+  expect state readSearch.hits == []
+  type "site-url" "intranet /fixture#x"
+  clock data
+  clock settle
+  expect state readSearch.kind == "malformed"
+  expect tree has "site-url-invalid"
+  expect tree missing "search-network"
+  expect state readSearch.hits == []
+  type "site-url" "fixture notes"
+  clock data
+  clock settle
+  expect state readSearch.kind == "words"
+  expect tree missing "site-url-invalid"
+  expect tree has "search-hit-0"
+
+// Ion's review of #13 at bab5daf: a single-label host whose query starts with a space is an address Browse opens, and
+// none of it is searched.
+test "search: a query that starts with a space after a single-label host is opened, never searched"
+  at "/me/server"
+  fail fetch "https:"
+  type "me-server-input" "http://localhost:4790"
+  tap "me-server-connect"
+  clock data
+  back
+  clock settle
+  tap "me-done"
+  clock settle
+  clock data
+  tap "trail-address"
+  clock settle
+  type "site-url" "intranet? q=fixture"
+  clock data
+  clock settle
+  expect state readSearch.kind == "address"
+  expect tree has "site-url-open"
+  expect tree missing "site-url-invalid"
+  expect tree missing "search-network"
+  expect state readSearch.hits == []
+  type "site-url" "wiki# fixture"
+  clock data
+  clock settle
+  expect state readSearch.kind == "address"
+  expect tree missing "search-network"
+  expect state readSearch.hits == []
+  type "site-url" "fixture notes"
+  clock data
+  clock settle
+  expect state readSearch.kind == "words"
+  expect tree has "search-hit-0"

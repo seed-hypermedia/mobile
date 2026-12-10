@@ -7,6 +7,7 @@ import {
   b64std,
   keyPairFromPrivateKey,
   parseEnvelope,
+  serializeEnvelope,
   openVaultState,
   getUnknownFields,
   setUnknownFields,
@@ -48,6 +49,9 @@ beforeEach(async () => {
       },
       atomicWriteFile: async (p, b) => {
         files.set(p, b)
+      },
+      rm: async (p) => {
+        files.delete(p)
       },
     },
   }
@@ -565,28 +569,150 @@ test('per-key sync confirmation survives a relaunch that reads only granted file
   expect((await after.read(now + 2)).syncedIds).toEqual([alice])
 })
 
-test('a failure to record the sync confirmation never interrupts the sync, and never claims a key is synced', async () => {
+test('a confirmation from an older sync revision reads as unconfirmed, even when intact', async () => {
   await connect()
   const alice = Object.keys(loadKeys(secrets))[0]!
-  const failing: VaultStorage = {
+  expect((await vault.read(now + 1)).syncedIds).toEqual([alice])
+  // Keep this envelope (its confirmation is intact), then let the remote move on: another device removes Alice.
+  const before = files.get(VAULT_FILE)!
+  await control('remote-add')
+  expect((await vault.sync(now + 2)).syncError).toBe('')
+  const moved = parseEnvelope(new TextDecoder().decode(files.get(VAULT_FILE)!)).remote!
+  // An envelope whose revision is newer than the confirmation it carries: a stale, intact confirmation.
+  const stale = parseEnvelope(new TextDecoder().decode(before))
+  stale.remote = {...stale.remote!, remoteVersion: moved.remoteVersion}
+  files.set(VAULT_FILE, new TextEncoder().encode(serializeEnvelope(stale)))
+  const relaunched = await new VaultStore(secrets, storage).read(now + 3)
+  expect(relaunched.ids).toContain(alice)
+  // Bound to the sync revision: the older confirmation no longer counts, so nothing is called synced.
+  expect(relaunched.syncedIds).toEqual([])
+})
+
+test('the confirmation is stored only encrypted, never uploaded, and the old plaintext sidecar is deleted', async () => {
+  files.set('app:/data/vault/confirmed.json', new TextEncoder().encode('{"remote":"x|y","ids":["z6Mk"]}'))
+  await connect()
+  expect(files.has('app:/data/vault/confirmed.json')).toBe(false)
+  const envelopeText = new TextDecoder().decode(files.get(VAULT_FILE)!)
+  expect(envelopeText).not.toContain(Object.keys(loadKeys(secrets))[0]!)
+  // The remote's copy carries no device confirmation.
+  expect(JSON.stringify(await control('state'))).not.toContain('seedMobileSyncConfirmed')
+})
+
+test('log out and clear this device, then a cold start, finds no vault URL, user or Seed ID linkage', async () => {
+  await connect()
+  saveKey(secrets, keyPairFromPrivateKey(new Uint8Array(32).fill(7)), 'phone', now)
+  await vault.read(now + 1)
+  files.set('app:/data/vault/confirmed.json', new TextEncoder().encode('{"remote":"x|y","ids":["z6Mk"]}'))
+  await vault.disconnect(true)
+  // Every vault file and the vault's Keychain item, as a cold start would read them.
+  const text = [...files.entries()].map(([, b]) => new TextDecoder().decode(b)).join('\n') + values.get(VAULT_SECRET)
+  for (const needle of [base, 'fixture-user', accountIdFromSeed(new Uint8Array(32).fill(7)), 'confirmed'])
+    expect(text).not.toContain(needle)
+  expect(files.has('app:/data/vault/confirmed.json')).toBe(false)
+  const cold = await new VaultStore(secrets, storage).read(now + 2)
+  expect(cold).toMatchObject({url: '', connection: 'disconnected', ids: [], syncedIds: []})
+  const state = await openVaultState(
+    parseEnvelope(new TextDecoder().decode(files.get(VAULT_FILE)!)),
+    b64std.decode(JSON.parse(values.get(VAULT_SECRET)!).local),
+  )
+  expect(state.accounts).toEqual([])
+  expect(getUnknownFields(state)).toEqual({})
+})
+
+// Ion's review of #13 at a888095: remote delete succeeds, the envelope write after it fails, the same key is imported
+// again and the app relaunches offline. The deletion withdrew the key's confirmation in the write that recorded the
+// deletion, so the reimported key, which the vault no longer holds, is never called synced.
+test('a failed envelope write after a successful remote delete never leaves the reimported key confirmed', async () => {
+  await connect()
+  const alice = Object.keys(loadKeys(secrets))[0]!
+  const pair = keyPairFromPrivateKey(new Uint8Array(32).fill(7))
+  const phone = accountIdFromSeed(new Uint8Array(32).fill(7))
+  saveKey(secrets, pair, 'phone', now)
+  expect((await vault.read(now + 1)).syncedIds.sort()).toEqual([alice, phone].sort())
+  // Fail the envelope write that follows the remote write; the earlier local write (the deletion itself) succeeds.
+  let envelopeWrites = 0
+  let failAt = Infinity
+  const faulty: VaultStorage = {
     fs: {
       ...storage.fs,
       atomicWriteFile: async (p, b) => {
-        if (p.endsWith('confirmed.json')) throw new Error('disk full')
+        if (p === VAULT_FILE && ++envelopeWrites >= failAt) throw new Error('disk full')
         return storage.fs.atomicWriteFile(p, b)
       },
     },
   }
-  files.delete('app:/data/vault/confirmed.json')
-  const store = new VaultStore(secrets, failing)
-  saveKey(secrets, keyPairFromPrivateKey(new Uint8Array(32).fill(7)), 'phone', now)
+  const store = new VaultStore(secrets, faulty)
+  await store.read(now + 2)
+  removeKey(secrets, phone)
+  envelopeWrites = 0
+  failAt = 2 // write 1, the local deletion before sync, lands; from write 2 (after the remote accepted it) the disk is full
+  await store.read(now + 3)
+  expect((await control('state')).names).not.toContain('phone')
+  expect(envelopeWrites).toBeGreaterThanOrEqual(2)
+  failAt = Infinity
+  // The same key comes back on this device, then the app relaunches with no network.
+  saveKey(secrets, pair, 'phone', now + 4)
+  globalThis.fetch = (async () => {
+    throw new TypeError('offline')
+  }) as typeof fetch
+  const relaunched = await new VaultStore(secrets, storage).read(now + 5)
+  expect(relaunched.ids).toContain(phone)
+  expect(relaunched.syncedIds).not.toContain(phone)
+  expect(relaunched.syncedIds).toContain(alice)
+})
+
+// Ion's review of #13 at bab5daf: the local write that records a deletion fails, and a retried sync runs while the disk
+// is still failing. The deletion must not reach the vault until a local write has recorded it (and withdrawn the key's
+// confirmation), so a relaunch from the older file never calls a key synced that the vault no longer holds.
+test('a deletion the disk could not record is never sent, retries included, until a local write records it', async () => {
+  await connect()
+  const alice = Object.keys(loadKeys(secrets))[0]!
+  const pair = keyPairFromPrivateKey(new Uint8Array(32).fill(7))
   const phone = accountIdFromSeed(new Uint8Array(32).fill(7))
-  await store.read(now + 1)
-  const s = await store.sync(now + 2)
-  expect(s.syncError).toBe('')
+  saveKey(secrets, pair, 'phone', now)
+  expect((await vault.read(now + 1)).syncedIds.sort()).toEqual([alice, phone].sort())
+  let diskFull = false
+  const faulty: VaultStorage = {
+    fs: {
+      ...storage.fs,
+      atomicWriteFile: async (p, b) => {
+        if (p === VAULT_FILE && diskFull) throw new Error('disk full')
+        return storage.fs.atomicWriteFile(p, b)
+      },
+    },
+  }
+  const store = new VaultStore(secrets, faulty)
+  await store.read(now + 2)
+  removeKey(secrets, phone)
+  diskFull = true
+  // The first envelope write (the local deletion) fails, then a sync retries while writes still fail.
+  await store.read(now + 3)
+  await store.sync(now + 4).catch(() => {})
+  await store.sync(now + 5).catch(() => {})
   expect((await control('state')).names).toContain('phone')
-  // The keys still published to Me and the envelope still persisted.
-  expect(Object.keys(loadKeys(secrets)).sort()).toEqual([alice, phone].sort())
-  // Nothing on disk confirms them, so a relaunch shows them unconfirmed, never synced.
-  expect((await new VaultStore(secrets, storage).read(now + 3)).syncedIds).toEqual([])
+  // Relaunch from the older file after the same key is imported again, offline: the vault still holds it, so "synced"
+  // is true.
+  saveKey(secrets, pair, 'phone', now + 6)
+  const online = globalThis.fetch
+  globalThis.fetch = (async () => {
+    throw new TypeError('offline')
+  }) as typeof fetch
+  const offline = await new VaultStore(secrets, storage).read(now + 7)
+  globalThis.fetch = online
+  expect(offline.ids).toContain(phone)
+  if (offline.syncedIds.includes(phone)) expect((await control('state')).names).toContain('phone')
+  // Once the disk recovers, a removal records the deletion locally before the vault gets it, and the vault drops it.
+  diskFull = false
+  const recovered = new VaultStore(secrets, faulty)
+  await recovered.read(now + 8)
+  removeKey(secrets, phone)
+  await recovered.read(now + 9)
+  expect((await control('state')).names).not.toContain('phone')
+  saveKey(secrets, pair, 'phone', now + 10)
+  globalThis.fetch = (async () => {
+    throw new TypeError('offline')
+  }) as typeof fetch
+  const last = await new VaultStore(secrets, storage).read(now + 11)
+  expect(last.syncedIds).not.toContain(phone)
+  expect(last.syncedIds).toContain(alice)
 })
