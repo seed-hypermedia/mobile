@@ -454,3 +454,40 @@ test "details: a followed link that fails is shown as the not-loaded request, no
   expect tree missing "details-origin"
   expect disabled "details-share"
   expect disabled "details-bookmark"
+
+// Ion's review of #13 at 1e73907: after a document move, Pin keeps the rendered range on the destination, and the
+// copied address reopens the same passage.
+test "details: a moved range pins the destination with its range, and the copied address reopens the passage"
+  at "/me/server"
+  fail fetch "https:"
+  type "me-server-input" "http://localhost:4790"
+  tap "me-server-connect"
+  clock data
+  back
+  clock settle
+  tap "me-done"
+  clock settle
+  clock data
+  tap "open-site"
+  clock settle
+  type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/moved-fixture#wanted[0:5]"
+  tap "site-url-open"
+  clock settle
+  clock data
+  expect text "doc-title" == "Moved fixture"
+  expect text "code-block" == "moved"
+  tap "trail-address"
+  clock settle
+  clock data
+  expect text "details-address" == "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/moved-target?v=bafyreifzfjxxmf4t5crvuvkpufpm4argcbv6wmjheun6xqojfukhbrwltq#wanted[0:5]"
+  expect state readDetails.pinUrl == "http://localhost:4790/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/moved-target?v=bafyreifzfjxxmf4t5crvuvkpufpm4argcbv6wmjheun6xqojfukhbrwltq#wanted[0:5]"
+  expect enabled "details-pin"
+  tap "details-search"
+  clock settle
+  type "site-url" "http://localhost:4790/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/moved-target?v=bafyreifzfjxxmf4t5crvuvkpufpm4argcbv6wmjheun6xqojfukhbrwltq#wanted[0:5]"
+  tap "site-url-open"
+  clock settle
+  clock data
+  expect text "doc-title" == "Moved fixture"
+  expect text "code-block" == "moved"
+  expect tree missing "block-1"
