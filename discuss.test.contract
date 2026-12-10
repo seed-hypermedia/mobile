@@ -70,6 +70,7 @@ test "discuss: a thread row from the summary opens the thread"
   clock data
   expect text "thread-root" == "READ15 second thread."
   expect tree missing "thread-loading"
+  expect tree has "compose-need-identity"
 
 test "discuss: composing without an identity prompts to create one"
   at "/me/server"
