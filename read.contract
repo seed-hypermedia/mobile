@@ -417,6 +417,8 @@ component DocScreen
     token: string
     restoreY: number
     busyComments: bool
+    eventDestination: bool
+    close: action
     follow: action
   derive page = match first(docs.filter(d => d.ref == ref and d.server == origin)) { case some(d) => d, case none => DocPage(publicationKind="", ref="", server="", uid="", path="", title="", summary="", icon="", error="", authors=[], date="", at=0, blocks=[], children=[], dirHref="", bookmarkUrl="", exactUrl="", version="", shareUrl="", shareAsUrl=false, appPages=false, unlistedPages=[], siteName="", siteIcon="") }
   derive loaded = page.ref == ref and page.error == "" and page.uid != ""
@@ -449,7 +451,12 @@ component DocScreen
       // The thin site row (Seed Browser direction, "A Seed page"): the site's mark and name, then Directory and
       // Discussion. It has no heading, so iOS draws it as written instead of as a navigation bar; the page's title is
       // the level 1 heading in the page. Bookmark and Search live in the toolbar.
-      header display="flex" flex-direction="row" align-items="center" gap=8 padding="0 8px 0 20px" min-height=44 testId=tid(active, "doc-site-row")
+      header display="flex" flex-direction="row" align-items="center" gap=8 padding=(eventDestination ? "0 8px 0 4px" : "0 8px 0 20px") min-height=44 testId=tid(active, "doc-site-row")
+        // A published version or citation opened from Activity (scoped-activity.contract) has no toolbar: Back returns
+        // to the feed.
+        if eventDestination
+          button id="back" press=close aria-label="Back" min-width=44 min-height=44 testId=tid(active, "scoped-event-back")
+            image "symbol:back" color="-exact-label"
         row flex=1 min-width=0 align-items="center" gap=8
           if loaded and page.siteIcon != ""
             image page.siteIcon width=22 height=22 border-radius=6 object-fit="cover" flex-shrink=0 aria-hidden=true
@@ -553,7 +560,8 @@ component DocScreen
         button press=toggleBlock disabled=(not readShelfReady or bookmarkBlockUrl == "") popovertarget=`block-bookmark-${eid}` popovertargetaction="hide" testId=tid(active, "block-bookmark-toggle")
           text (readSavedUrls.includes(bookmarkBlockUrl) ? "Remove bookmark" : "Bookmark block")
 
-      TrailBar(active=active, canShare=(page.shareUrl != ""), share=shareDoc, bookmarkSaved=readSavedUrls.includes(page.bookmarkUrl), canBookmark=(readShelfReady and loaded and not loading and page.bookmarkUrl != ""), bookmarkReason="No saveable document is loaded.", bookmark=toggleCurrent, bookmarkId="bookmark-star", mark=page.siteIcon, site=siteLabel, status=(loaded ? "" : (page.error != "" and page.ref == ref ? "failed" : "loading")))
+      if not eventDestination
+        TrailBar(active=active, canShare=(page.shareUrl != ""), share=shareDoc, bookmarkSaved=readSavedUrls.includes(page.bookmarkUrl), canBookmark=(readShelfReady and loaded and not loading and page.bookmarkUrl != ""), bookmarkReason="No saveable document is loaded.", bookmark=toggleCurrent, bookmarkId="bookmark-star", mark=page.siteIcon, site=siteLabel, status=(loaded ? "" : (page.error != "" and page.ref == ref ? "failed" : "loading")))
 
 // The space's document tree, as a sheet: search, rows indented by depth, the current doc checked.
 component DirectoryScreen

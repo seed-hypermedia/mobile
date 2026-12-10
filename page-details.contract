@@ -1,5 +1,5 @@
 use TrailView, trailHost from "./trail-browser.contract"
-use DocPage, Interactions from "./read.contract"
+use DocPage, Interactions, docRef from "./read.contract"
 // pkg:read — Page details (Seed Browser direction, step 3): the sheet behind the address pill. It answers "what
 // exactly am I looking at". A Seed page shows its signer, exact address, version, citations, comments and recent
 // history; a web page shows its origin, its connection and "not signed", and nothing it cannot prove.
@@ -52,6 +52,8 @@ component PageDetailsScreen
     openVersion: action
     ask: action
     search: action
+    // Public Activity (scoped-activity.contract) for this document, or for the whole space at its home page.
+    openActivity: action
     // The visible Seed page failed to load: nothing about it is proven, so the sheet says so, as the pill does.
     failed: bool
     // A web page: what its frame settled on ("loading", "loaded", "failed") and the URL it committed (empty unless
@@ -246,6 +248,16 @@ component PageDetailsScreen
               row align-items="center" gap=10
                 image "symbol:list" aria-hidden=true
                 text "Directory"
+          if kind == "seed" and not failed and uid != ""
+            button press=openActivity(docRef(page), "document", page.title) min-height=44 testId=pdTid(active, "document-activity")
+              row align-items="center" gap=10
+                image "symbol:refresh" aria-hidden=true
+                text "Activity"
+            if path == ""
+              button press=openActivity(docRef(page), "space", page.title) min-height=44 testId=pdTid(active, "space-activity")
+                row align-items="center" gap=10
+                  image "symbol:home" aria-hidden=true
+                  text "Space activity"
           button press=search min-height=44 testId=pdTid(active, "details-search")
             row align-items="center" gap=10
               image "symbol:search" aria-hidden=true
