@@ -1,3 +1,4 @@
+import {directoryPage} from './directory-pages'
 import {decode} from '../../src/crypto/cbor'
 import {PORT} from './ports'
 
@@ -38,6 +39,9 @@ const discussionReply = {
   threadRoot: rootId,
   threadRootVersion: discussionVersion,
 }
+
+// The encoded-path document owns a different thread, not a copy of the first document’s IDs.
+const encodedRoot = {...discussionRoot, id: `${bookmarkUid}/z6A3zqSiLpTfq7`, targetPath: encodedDiscussionPath}
 
 // A post to the thread root or a top-level comment must fail even if the UI looks correct.
 export async function publishReadFixture(req: Request): Promise<Response> {
@@ -88,6 +92,20 @@ const rows = pages.map((name) => ({
   metadata: {name},
   authors: [site],
 }))
+const bookmarkRow = {path: ['bookmark-fixture'], metadata: {name: 'Latest fixture'}}
+const directoryRows = new Map([
+  [site, rows.map(({id, ...row}) => ({...row, path: id.path}))],
+  [bookmarkUid, [bookmarkRow]],
+])
+
+export async function queryReadFixture(req: Request): Promise<Response> {
+  try {
+    return Response.json(await directoryPage(req, directoryRows))
+  } catch {
+    return Response.json({error: 'Malformed fixture request'}, {status: 400})
+  }
+}
+
 const api = (json: unknown) => Response.json({json})
 
 export function isBookmarkDocumentFixture(url: URL): boolean {
@@ -95,6 +113,11 @@ export function isBookmarkDocumentFixture(url: URL): boolean {
     const [include] = JSON.parse(url.searchParams.get('includes') ?? '[]')
     return include?.space === bookmarkUid && include.path === appPath && include.mode === 'Children'
   }
+  const idParam = url.searchParams.get('id')
+  if (url.pathname === '/api/ListComments')
+    return JSON.parse(url.searchParams.get('targetId') ?? '{}')?.id === discussionRef
+  if (['/api/Resource', '/api/DocumentInfo', '/api/ResourceMetadata'].includes(url.pathname) && idParam === discussionRef) return true
+  if (url.pathname === '/api/Resource' && idParam === `hm://${rootId}`) return true
   if (url.pathname !== '/api/Resource' && url.pathname !== '/api/DocumentInfo') return false
   const id = url.searchParams.get('id')
   return id === appRef || id === bookmarkRef || id === `${bookmarkRef}?v=${oldVersion}`
@@ -119,8 +142,25 @@ export function readFixture(url: URL): Response {
           activitySummary: {commentCount: 1, latestChangeTime: {seconds: '1738368000'}},
         })
       break
+    case '/api/ListEvents': {
+      const scope = url.searchParams.get('filterResource')
+      const types: string[] = JSON.parse(url.searchParams.get('filterEventType') ?? '[]')
+      const cursor = url.searchParams.get('pageToken')
+      const actor = {metadata: {name: 'Fixture writer'}}
+      const docId = (uid: string, path: string[]) => ({uid, path, version: oldVersion})
+      const rootUpdate = {id: 'root', type: 'doc-update', time: '2026-12-06T12:00:00Z', author: actor, docId: docId(site, []), document: {metadata: {name: 'Hypermedia'}}}
+      const childUpdate = {id: 'child', type: 'doc-update', time: '2026-12-05T12:00:00Z', author: actor, docId: docId(site, ['glossary']), document: {metadata: {name: 'Glossary'}}}
+      const thread = {id: 'thread', type: 'comment', time: '2026-12-04T12:00:00Z', author: actor, commentId: replyId, comment: discussionReply, target: {metadata: {name: 'Bookmark discussion fixture'}}}
+      const citation = {id: 'cite', type: 'citation', citationType: 'd', time: '2026-12-03T12:00:00Z', author: actor, source: {id: {...docId(bookmarkUid, ['bookmark-fixture']), blockRef: 'wanted'}}, target: {metadata: {name: 'Bookmark discussion fixture'}}}
+      if (scope === `${root}*` && types.includes('Ref'))
+        return api(cursor ? {events: [rootUpdate, childUpdate], nextPageToken: ''} : {events: [rootUpdate], nextPageToken: 'older'})
+      if (scope === root && types.includes('Ref')) return api({events: [rootUpdate], nextPageToken: ''})
+      if (scope === discussionRef) return api({events: [...(types.includes('Comment') ? [thread] : []), ...(types.includes('doc/Link') ? [citation] : [])], nextPageToken: ''})
+      return api({events: [], nextPageToken: ''})
+    }
     case '/api/ResourceMetadata':
-      if (id === discussionRef) return api({metadata: {name: 'Bookmark discussion fixture'}})
+      if (id === root) return api({metadata: {name: 'Hypermedia'}})
+      if (id === discussionRef || id === encodedDiscussionRef) return api({metadata: {name: 'Bookmark discussion fixture'}})
       break
     case '/api/Resource': {
       if (id === appRef)
@@ -134,6 +174,7 @@ export function readFixture(url: URL): Response {
             {block: {id: 'page-card', type: 'Embed', link: `${appRef}/forecast`}},
           ],
         }})
+      if (id === `hm://${encodedRoot.id}`) return api({type: 'comment', comment: encodedRoot})
       if (id === `hm://${rootId}` || id === `hm://${replyId}`)
         return api({type: 'comment', comment: id === `hm://${rootId}` ? discussionRoot : discussionReply})
       if (id === discussionRef || id === encodedDiscussionRef)
@@ -185,7 +226,7 @@ export function readFixture(url: URL): Response {
     case '/api/Query': {
       const [include] = JSON.parse(url.searchParams.get('includes') ?? '[]')
       if (include?.space === bookmarkUid && include.path === '' && include.mode === 'AllDescendants')
-        return api({results: [{path: ['bookmark-fixture'], metadata: {name: 'Latest fixture'}}]})
+        return api({results: [bookmarkRow]})
       if (include?.space === bookmarkUid && include.path === appPath && include.mode === 'Children')
         return api({results: [appTool, appPage]})
       if (include?.space === bookmarkUid && [discussionPath, encodedDiscussionPath, '/bookmark-fixture'].includes(include.path) && include.mode === 'Children')
@@ -199,10 +240,11 @@ export function readFixture(url: URL): Response {
       if ((url.searchParams.get('query') ?? '').toLowerCase().includes('fixture'))
         return api({entities: [{type: 'document', id: {id: bookmarkRef}, title: 'Latest fixture', parentNames: ['Latest fixture']}]})
       return api({entities: []})
-    case '/api/ListComments':
-      if ([discussionRef, encodedDiscussionRef].includes(JSON.parse(url.searchParams.get('targetId') ?? '{}').id))
-        return api({comments: [discussionRoot, discussionReply], authors: {[bookmarkUid]: {metadata: {name: 'Fixture writer'}}}})
-      return api({comments: [], authors: {}})
+    case '/api/ListComments': {
+      const target = JSON.parse(url.searchParams.get('targetId') ?? '{}').id
+      const comments = target === discussionRef ? [discussionRoot, discussionReply] : target === encodedDiscussionRef ? [encodedRoot] : []
+      return api({comments, authors: {[bookmarkUid]: {metadata: {name: 'Fixture writer'}}}})
+    }
   }
   return new Response('No such read fixture', {status: 404})
 }

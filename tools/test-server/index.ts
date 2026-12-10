@@ -6,7 +6,7 @@
 //   mock's config, and every other /hm/* and /api/* GET is proxied read-only to https://hyper.media.
 import {MOCK_AGENTS_URL} from '../mock-agents/settings'
 import {PORT} from './ports'
-import {handle} from './routes'
+import {handle, startRead15} from './routes'
 
 const server = Bun.serve({
   port: PORT,
@@ -19,5 +19,11 @@ try {
   await import('../mock-agents/server')
 } catch (e) {
   console.error(`agents mock not started: ${e}`)
+}
+// The READ15 fixtures listen from the start, so a test may open a fixture address as its first step.
+try {
+  startRead15()
+} catch (e) {
+  console.error(`READ15 fixtures not started: ${e}`)
 }
 console.log(`Combined test server on http://127.0.0.1:${server.port} (+ agents mock on ${MOCK_AGENTS_URL})`)
