@@ -132,6 +132,10 @@ const inputForms: [input: string, address: boolean, searched: boolean][] = [
   ['bücher/katalog?q=1', true, false], // an internationalized single-label host with a path and query
   ['bücher#teil', true, false], // an internationalized single-label host with a fragment
   ['bücher', false, true], // one word, even a non-ASCII one, is words
+  // Address-like drafts Browse cannot parse: never searched, and not offered Open (the sheet says so).
+  ['localhost:99999/x', false, false],
+  ['exa%mple.com/x?q=1', false, false],
+  ['[::1/path', false, false],
   ['how to use a/b tests', false, true], // a slash after words is words
 ]
 

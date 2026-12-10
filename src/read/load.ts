@@ -494,6 +494,8 @@ async function buildPage(server: string, requested: string, link: string | undef
   let focus: Fragment | null = null
   let appPages = false
   let exactUrl = ''
+  // The block or range as written, to keep on a moved document's destination (rendered there by its block id).
+  let rawFragment: string | null = null
   if (link !== undefined) {
     const plan = await resolveAddress(link)
     if (plan.kind !== 'read') {
@@ -510,6 +512,7 @@ async function buildPage(server: string, requested: string, link: string | undef
     requestedRef = refOf(plan.uid, target.path)
     version = target.version.kind === 'pinned' ? target.version.value : undefined
     exactUrl = hmAddressOf(plan.uid, plan.address)
+    rawFragment = plan.address.rawFragment
   } else {
     const {uid, path} = parseRef(requested)
     requestedRef = requested === '' ? await siteHomeUid(server) : refOf(uid, path)
@@ -518,6 +521,9 @@ async function buildPage(server: string, requested: string, link: string | undef
   }
   const {ref, doc} = await fetchDocument(server, requestedRef, version, new Set(), appPages || requested.startsWith('bookmark:'))
   const {uid, path} = parseRef(ref)
+  // After a move the page shown is the destination: its exact address is the destination with the block or range that
+  // was rendered from it, so Page details and Pin describe (and reopen) the passage on screen.
+  if (ref !== requestedRef) exactUrl = `${hmUrl(ref)}${rawFragment === null ? '' : `#${rawFragment}`}`
   const allContent: HMBlockNode[] = doc.content ?? []
   if (appPages) {
     if (doc.metadata?.type !== 'hm://hyper.media/app') throw new Error('This address does not point to an app.')
@@ -528,7 +534,7 @@ async function buildPage(server: string, requested: string, link: string | undef
       icon: mediaUrl(server, doc.metadata?.icon, 'S'), error: '', authors: [], date: '', at: dateMs(doc.updateTime),
       blocks: [], children: listed, dirHref: '', version: typeof doc.version === 'string' ? doc.version : '',
       bookmarkUrl: canonicalBookmarkUrl(link!, {origin: server, uid}) ?? '', ...shareFields(link!),
-      publicationKind: '', appPages: true, unlistedPages: unlisted, siteName: '', siteIcon: '', exactUrl: ref === requestedRef ? exactUrl : '',
+      publicationKind: '', appPages: true, unlistedPages: unlisted, siteName: '', siteIcon: '', exactUrl,
     }
   }
   let content = allContent
@@ -624,7 +630,7 @@ async function buildPage(server: string, requested: string, link: string | undef
     unlistedPages: [],
     siteName: site.name,
     siteIcon: site.icon,
-    exactUrl: ref === requestedRef ? exactUrl : '',
+    exactUrl,
     ...shareFields(link || `${server}/hm/${hmUrl(ref).slice(5)}`),
   }
 }

@@ -483,6 +483,9 @@ component App
   mutation meRenamed as shape MeReply refreshes meIds
   // Each Identity write records the screen visit it was sent from; its error shows, and its navigation runs, only there.
   state meSentFrom = ""
+  // The signer chosen when a create or import was sent. Its completion makes the new key current only if the person
+  // is still on that form and has not chosen another signer (No identity included) meanwhile; the key is saved anyway.
+  state meSentSigner = ""
   derive meHere = `${top(nav).id}`
   derive meCreateError = meSentFrom != meHere ? "" : match meCreated { case some(r) => r.error, case none => "" }
   derive meImportError = meSentFrom != meHere ? "" : match meImported { case some(r) => r.error, case none => "" }
@@ -1208,12 +1211,14 @@ component App
   action meCreate
     if meMnemonic != "" and meConfirmed and not pending(meCreated)
       meSentFrom = meHere
+      meSentSigner = currentAccount
       send meCreated = meCreateIdentity(meMnemonic, meName.trim(), time.epochAtZero + performanceNow())
   action meAfterAdd
     match meCreated
       case some(r)
         if r.ok
-          currentAccount = r.value
+          if meSentFrom == meHere and currentAccount == meSentSigner
+            currentAccount = r.value
           meWords = none
           meName = ""
           meConfirmed = false
@@ -1232,12 +1237,14 @@ component App
   action meImport
     if meImportCheck.valid and not pending(meImported)
       meSentFrom = meHere
+      meSentSigner = currentAccount
       send meImported = meImportIdentity(meImportText, meImportName.trim(), time.epochAtZero + performanceNow())
   action meAfterImport
     match meImported
       case some(r)
         if r.ok
-          currentAccount = r.value
+          if meSentFrom == meHere and currentAccount == meSentSigner
+            currentAccount = r.value
           meImportText = ""
           meImportName = ""
           if top(nav).name == "import" and meSentFrom == meHere
@@ -1601,7 +1608,7 @@ component App
                 MeScreen(eid=`${e.id}`, title="Identity", ids=meIds, profiles=meProfiles, current=currentAccount, server=server, vaultIds=(vaultStatus.connection == "connected" ? vaultStatus.ids : []), syncedIds=(vaultStatus.connection == "connected" ? vaultStatus.syncedIds : []), vaultScope=meVaultScope, sheet=(appSheetKey == `${e.id}`), loading=pending(meIds), failed=failed(meIds), aimed=meAimed, openCreate=meOpenCreate, openImport=meOpenImport, switchTo=meSwitch, askRemove=meAskRemove, remove=meRemove, retry=meRetry, close=browserClose, openAgents=browserAgents, openInbox=browserInbox, openEmail=activitySettings)
               // >>> pkg:me view
               if e.name == "identity"
-                MeIdentityScreen(eid=`${e.id}`, uid=e.params.uid, ids=meIds, profiles=meProfiles, current=currentAccount, exported=(e.params.uid == meExportFor ? meExportText : ""), exporting=pending(meExported), renameDraft=meRenameDraft, renameError=(pending(meRenamed) ? "" : meRenameError), askRename=meAskRename, editRename=meEditRename, rename=meRename, switchTo=meSwitch, askRemove=meAskRemove, remove=meRemove, askExport=meAskExport, reveal=meReveal, hideExport=meHideExport, copyExport=meCopyExport, shareExport=meShareExport, vaultIds=(vaultStatus.connection == "connected" ? vaultStatus.ids : []), vaultScope=meVaultScope)
+                MeIdentityScreen(eid=`${e.id}`, uid=e.params.uid, ids=meIds, profiles=meProfiles, current=currentAccount, exported=(e.params.uid == meExportFor ? meExportText : ""), exporting=pending(meExported), renameDraft=meRenameDraft, renameError=(pending(meRenamed) ? "" : meRenameError), askRename=meAskRename, editRename=meEditRename, rename=meRename, switchTo=meSwitch, askRemove=meAskRemove, remove=meRemove, askExport=meAskExport, reveal=meReveal, hideExport=meHideExport, copyExport=meCopyExport, shareExport=meShareExport, syncedIds=(vaultStatus.connection == "connected" ? vaultStatus.syncedIds : []), vaultScope=meVaultScope)
               if e.name == "create"
                 MeCreateScreen(eid=`${e.id}`, words=meWordList, name=meName, confirmed=meConfirmed, creating=pending(meCreated), error=(pending(meCreated) ? "" : meCreateError), editName=meEditName, confirm=meConfirm, copyWords=meCopyWords, create=meCreate, cancel=back)
               if e.name == "import"

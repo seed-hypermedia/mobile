@@ -9,10 +9,13 @@
  *   port (`example.com/a b?x#y`, `localhost:4790/page`, `intranet/`, `bücher/katalog`, `intranet?q=1`, `wiki#intro`).
  *   The host may be internationalized; spaces may follow it. Opened, never searched.
  * - `host`: a bare dotted host (`hyper.media`): offered to open, and also searched as words.
+ * - `malformed`: shaped like an address (a host-like first word with a dot, a colon, or a path, query or fragment
+ *   after it) that Browse cannot parse (`localhost:99999/x`, `exa%mple.com/x`). Never searched, and not offered
+ *   Open or Browse: the sheet says it cannot be opened.
  * - `words`: everything else, including a word ending in `?` or `#`. Searched.
  * - `''`: nothing typed.
  */
-export type InputKind = '' | 'link' | 'address' | 'host' | 'words'
+export type InputKind = '' | 'link' | 'address' | 'host' | 'malformed' | 'words'
 
 /**
  * The hostname Browse would open for schemeless `value`: the same URL parsing and hostname normalization as
@@ -35,13 +38,15 @@ export function inputKind(input: string): InputKind {
   const cut = Math.min(...['/', '?', '#'].map((c) => value.indexOf(c)).filter((i) => i >= 0), value.length)
   const host = value.slice(0, cut)
   if (host === '' || /\s/.test(host)) return 'words'
+  const qualified = value[cut] === '/' || cut < value.length - 1
   const hostname = browseHost(value)
-  if (!hostname) return 'words'
+  // "Looks like an address" is decided apart from "can be opened": a host-like shape Browse cannot parse is never
+  // sent to Search either.
+  if (!hostname) return host.includes('.') || host.includes(':') || (cut < value.length && qualified) ? 'malformed' : 'words'
   // A dotted host as Browse normalizes it (hyper.media, bücher。example, café.example), or any host with a port.
   if (hostname.includes('.') || host.includes(':')) return cut === value.length && !host.includes(':') ? 'host' : 'address'
   // A single-label host: followed by a path (a `/`, even with nothing after it), or by a non-empty query or fragment.
   // A bare trailing `?` or `#` ends a word ("what?", "c#"); one word alone is words.
-  const qualified = value[cut] === '/' || cut < value.length - 1
   return cut < value.length && qualified ? 'address' : 'words'
 }
 

@@ -4,6 +4,8 @@ import {
   b64url,
   createEmpty,
   createRemoteSyncState,
+  getUnknownFields,
+  setUnknownFields,
   decrypt,
   parseEnvelope,
   serializeEnvelope,
@@ -28,9 +30,21 @@ import {runRemoteSync} from './sync'
 
 /** Encrypted state is the only vault data written outside the Keychain. */
 export const VAULT_FILE = 'app:/data/vault/envelope.json'
-/** Which identities the connected remote vault confirmed holding, per remote (url|user). Holds no secret. */
-export const VAULT_CONFIRMED_FILE = 'app:/data/vault/confirmed.json'
-type Confirmed = {remote: string; ids: string[]}
+/**
+ * An older build kept per-key sync confirmations here in plaintext (with the vault URL and user ID). It is deleted on
+ * load and never written: confirmations now live only in the encrypted local state (CONFIRMED_FIELD).
+ */
+export const LEGACY_CONFIRMED_FILE = 'app:/data/vault/confirmed.json'
+/**
+ * The encrypted local state's field (an unknown CBOR field, carried by the codec) holding this device's per-key sync
+ * confirmation. It is written only to this device's envelope and never uploaded: sync sees the state without it.
+ */
+const CONFIRMED_FIELD = 'seedMobileSyncConfirmed'
+/**
+ * Which identities the remote vault confirmed holding, and the exact sync revision that confirmed it: the remote
+ * (url|user), its remote version and the local version that sync covered. Any mismatch reads as unconfirmed.
+ */
+type Confirmed = {remote: string; remoteVersion: number; syncedLocalVersion: number; ids: string[]}
 /** KEK and remote credential bundles share one explicitly granted Keychain item. */
 export const VAULT_SECRET = 'seed-vault-kek'
 /** Minimal filesystem surface supplied by Exact or a test. */
@@ -39,6 +53,7 @@ export type VaultStorage = {
     mkdir(path: string): Promise<void>
     readFile(path: string): Promise<ArrayBuffer | Uint8Array>
     atomicWriteFile(path: string, data: Uint8Array): Promise<void>
+    rm?(path: string): Promise<void>
   }
 }
 /** Public view data; never includes a seed, KEK, DEK, or remote credential secret. */
@@ -116,7 +131,13 @@ export class VaultStore {
   }
   private async persist(): Promise<void> {
     if (!this.dek || !this.envelope) throw new Error('Unlock the vault first.')
-    const {envelope} = await sealVaultState(this.state, this.wrappingKey(), {dek: this.dek})
+    // The device's own sync confirmation rides in the encrypted local copy only (this.state, which sync uploads, never
+    // carries it).
+    const sealed = {...this.state}
+    const extras = {...getUnknownFields(this.state)}
+    delete extras[CONFIRMED_FIELD]
+    setUnknownFields(sealed, this.confirmed ? {...extras, [CONFIRMED_FIELD]: this.confirmed} : extras)
+    const {envelope} = await sealVaultState(sealed, this.wrappingKey(), {dek: this.dek})
     this.envelope = {...envelope, remote: this.envelope.remote, credentials: this.envelope.credentials}
     try {
       await this.storage.fs.mkdir('app:/data/vault')
@@ -132,32 +153,63 @@ export class VaultStore {
   }
 
   /**
-   * Record that the remote vault now holds exactly `state`'s identities (a sync or connection it accepted). This is
-   * bookkeeping for Identity's wording only: a failure to write it is swallowed (the in-memory record still holds) and
-   * never interrupts the vault's rebase, persist and publish steps that follow.
+   * Record that the remote vault now holds exactly `state`'s identities, at the current sync revision (a sync or
+   * connection it accepted). It is persisted with the envelope that records that revision, in one write.
    */
-  private async confirm(state: State): Promise<void> {
+  private confirm(state: State): void {
+    const r = this.envelope?.remote
+    this.confirmed = r
+      ? {
+          remote: this.remoteName(),
+          remoteVersion: r.remoteVersion,
+          syncedLocalVersion: r.syncedLocalVersion,
+          ids: state.accounts.map((a) => accountIdFromSeed(a.seed)),
+        }
+      : null
+  }
+
+  /** Takes this device's confirmation out of the loaded local state, so it never reaches a sync. */
+  private takeConfirmed(state: State): void {
+    const extras = {...getUnknownFields(state)}
+    const value = extras[CONFIRMED_FIELD] as Partial<Confirmed> | undefined
+    delete extras[CONFIRMED_FIELD]
+    setUnknownFields(state, extras)
+    this.confirmed =
+      value &&
+      typeof value.remote === 'string' &&
+      typeof value.remoteVersion === 'number' &&
+      typeof value.syncedLocalVersion === 'number' &&
+      Array.isArray(value.ids)
+        ? (value as Confirmed)
+        : null
+  }
+
+  /** Deletes the plaintext sidecar an older build wrote (vault URL, user ID and Seed IDs). */
+  private async dropLegacyConfirmed(): Promise<void> {
     try {
-      this.confirmed = {remote: this.remoteName(), ids: state.accounts.map((a) => accountIdFromSeed(a.seed))}
-      await this.storage.fs.atomicWriteFile(VAULT_CONFIRMED_FILE, new TextEncoder().encode(JSON.stringify(this.confirmed)))
+      await this.storage.fs.rm?.(LEGACY_CONFIRMED_FILE)
     } catch {
-      // After a relaunch this key is shown as "Sync unconfirmed" until the next successful sync: never as synced.
+      // Absent already.
     }
   }
 
-  private async loadConfirmed(): Promise<void> {
-    try {
-      const value = JSON.parse(new TextDecoder().decode(await this.storage.fs.readFile(VAULT_CONFIRMED_FILE)))
-      if (typeof value?.remote === 'string' && Array.isArray(value.ids)) this.confirmed = value
-    } catch {
-      // Missing or unreadable: nothing is confirmed until the next successful sync.
-      this.confirmed = null
-    }
+  /** Whether the confirmation was made at exactly the persisted sync revision of the connected remote. */
+  private confirmedNow(): boolean {
+    const r = this.envelope?.remote
+    const c = this.confirmed
+    return !!(
+      r &&
+      c &&
+      c.remote === this.remoteName() &&
+      c.remoteVersion === r.remoteVersion &&
+      c.syncedLocalVersion === r.syncedLocalVersion
+    )
   }
 
   /** Load ciphertext, fail closed on missing/wrong keys, then expose identities to Me. */
   async load(now: number): Promise<void> {
     if (this.loaded) return
+    await this.dropLegacyConfirmed()
     try {
       let bytes: ArrayBuffer | Uint8Array | null = null
       try {
@@ -167,9 +219,9 @@ export class VaultStore {
       }
       if (bytes) {
         this.envelope = parseEnvelope(new TextDecoder().decode(bytes))
-        await this.loadConfirmed()
         this.dek = await unwrapDEK(this.envelope, this.wrappingKey())
         this.state = await openVaultState(this.envelope, this.wrappingKey())
+        this.takeConfirmed(this.state)
         // Keep Me changes made before this package was opened, then reconcile future edits.
         await this.reconcile(now, false)
         await this.publishKeys()
@@ -394,7 +446,7 @@ export class VaultStore {
       })
       this.envelope!.credentials = result.credentials
       // The connection exchanged the merged state with the server: it holds exactly these identities.
-      await this.confirm(result.state)
+      this.confirm(result.state)
       await this.rebaseKeys(beforeKeys, now)
       await this.persist()
       await this.publishKeys()
@@ -459,7 +511,7 @@ export class VaultStore {
         now,
       )
       this.state = candidate
-      if (synced) await this.confirm(synced)
+      if (synced) this.confirm(synced)
       await this.rebaseKeys(beforeKeys, now)
       await this.persist()
       await this.publishKeys()
@@ -491,6 +543,9 @@ export class VaultStore {
     }
     this.envelope!.remote = null
     this.envelope!.credentials = []
+    // Nothing of the remote (URL, user, which Seed IDs it held) stays on this device.
+    this.confirmed = null
+    await this.dropLegacyConfirmed()
     const local = this.bundle().local ?? b64std.encode(randomBytes(32))
     this.secrets.set(VAULT_SECRET, JSON.stringify({local}))
     await this.persist()
@@ -542,7 +597,7 @@ export class VaultStore {
         : 'Never',
       ids: this.state.accounts.map((a) => accountIdFromSeed(a.seed)),
       syncedIds:
-        r && this.confirmed?.remote === this.remoteName()
+        this.confirmedNow()
           ? this.state.accounts.map((a) => accountIdFromSeed(a.seed)).filter((id) => this.confirmed!.ids.includes(id))
           : [],
     }
