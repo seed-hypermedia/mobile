@@ -168,6 +168,15 @@ export class VaultStore {
       : null
   }
 
+  /**
+   * Withdraws `id`'s sync confirmation. Called for every local change to an identity (a pending deletion, a
+   * re-added key) before that change is persisted, so the same envelope write that records the change records that
+   * the vault has not confirmed it: no failed write after a remote success can leave an older confirmation behind.
+   */
+  private unconfirm(id: string): void {
+    if (this.confirmed?.ids.includes(id)) this.confirmed = {...this.confirmed, ids: this.confirmed.ids.filter((x) => x !== id)}
+  }
+
   /** Takes this device's confirmation out of the loaded local state, so it never reaches a sync. */
   private takeConfirmed(state: State): void {
     const extras = {...getUnknownFields(state)}
@@ -284,6 +293,7 @@ export class VaultStore {
           ...this.state.deletedAccounts,
           [id]: Math.max(now, account.createTime, this.state.deletedAccounts?.[id] ?? 0),
         }
+        this.unconfirm(id)
         changed = true
       } else {
         if (!key && !removed.has(id)) unpublished = true
@@ -302,6 +312,7 @@ export class VaultStore {
         throw new Error('Identity key does not match its account.')
       accounts.push({seed, name: key.name || id, createTime: key.createdAt, delegations: []})
       delete this.state.deletedAccounts?.[id]
+      this.unconfirm(id)
       changed = true
       await yieldCryptoTurn()
     }
@@ -343,6 +354,7 @@ export class VaultStore {
         else this.state.accounts.push({seed, name: key.name || id, createTime: key.createdAt, delegations: []})
         delete this.state.deletedAccounts?.[id]
       }
+      this.unconfirm(id)
       changed = true
       await yieldCryptoTurn()
     }

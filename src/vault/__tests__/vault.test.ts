@@ -618,3 +618,45 @@ test('log out and clear this device, then a cold start, finds no vault URL, user
   expect(state.accounts).toEqual([])
   expect(getUnknownFields(state)).toEqual({})
 })
+
+// Ion's review of #13 at a888095: remote delete succeeds, the envelope write after it fails, the same key is imported
+// again and the app relaunches offline. The deletion withdrew the key's confirmation in the write that recorded the
+// deletion, so the reimported key, which the vault no longer holds, is never called synced.
+test('a failed envelope write after a successful remote delete never leaves the reimported key confirmed', async () => {
+  await connect()
+  const alice = Object.keys(loadKeys(secrets))[0]!
+  const pair = keyPairFromPrivateKey(new Uint8Array(32).fill(7))
+  const phone = accountIdFromSeed(new Uint8Array(32).fill(7))
+  saveKey(secrets, pair, 'phone', now)
+  expect((await vault.read(now + 1)).syncedIds.sort()).toEqual([alice, phone].sort())
+  // Fail the envelope write that follows the remote write; the earlier local write (the deletion itself) succeeds.
+  let envelopeWrites = 0
+  let failAt = Infinity
+  const faulty: VaultStorage = {
+    fs: {
+      ...storage.fs,
+      atomicWriteFile: async (p, b) => {
+        if (p === VAULT_FILE && ++envelopeWrites >= failAt) throw new Error('disk full')
+        return storage.fs.atomicWriteFile(p, b)
+      },
+    },
+  }
+  const store = new VaultStore(secrets, faulty)
+  await store.read(now + 2)
+  removeKey(secrets, phone)
+  envelopeWrites = 0
+  failAt = 2 // write 1, the local deletion before sync, lands; from write 2 (after the remote accepted it) the disk is full
+  await store.read(now + 3)
+  expect((await control('state')).names).not.toContain('phone')
+  expect(envelopeWrites).toBeGreaterThanOrEqual(2)
+  failAt = Infinity
+  // The same key comes back on this device, then the app relaunches with no network.
+  saveKey(secrets, pair, 'phone', now + 4)
+  globalThis.fetch = (async () => {
+    throw new TypeError('offline')
+  }) as typeof fetch
+  const relaunched = await new VaultStore(secrets, storage).read(now + 5)
+  expect(relaunched.ids).toContain(phone)
+  expect(relaunched.syncedIds).not.toContain(phone)
+  expect(relaunched.syncedIds).toContain(alice)
+})
