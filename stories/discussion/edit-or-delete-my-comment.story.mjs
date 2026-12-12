@@ -10,6 +10,8 @@ const owner = keyPairFromMnemonic(mnemonic).accountId
 const reader = 'z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53'
 const rootId = `${owner}/z6A3zqSiLpTfq6`
 const replyId = `${reader}/z6ABmJwg73c4Ty`
+const docPath = '/discussion-story'
+const docId = `hm://${reader}${docPath}`
 const title = 'Discussion story fixture'
 const original = 'Meet at the east gate.'
 const corrected = 'Meet at the west gate.'
@@ -24,7 +26,7 @@ function startFixture() {
   const docVersion = version(title)
   const content = (text) => [{block: {id: 'text', type: 'Paragraph', text}}]
   const record = (id, author, text) => ({
-    id, author, version: version(text), targetAccount: reader, targetVersion: docVersion,
+    id, author, version: version(text), targetAccount: reader, targetPath: docPath, targetVersion: docVersion,
     createTime: '2025-01-01T12:00:00Z', content: content(text),
   })
   let root = record(rootId, owner, original)
@@ -46,7 +48,7 @@ function startFixture() {
         const bytes = blobs[0].data
         const blob = decode(bytes)
         if (deleted || blobs.length !== 1 || await commentRecordIdFromBlob(bytes) !== rootId ||
-            blob.path !== '' || String(blob.version[0]) !== docVersion || blob.sig.length !== 64) {
+            blob.path !== docPath || String(blob.version[0]) !== docVersion || blob.sig.length !== 64) {
           return new Response('Unexpected revision', {status: 422})
         }
         if (blob.body.length === 0) deleted = true
@@ -62,15 +64,17 @@ function startFixture() {
     switch (url.pathname) {
       case '/hm/api/config': return Response.json({registeredAccountUid: reader})
       case '/api/Resource':
-        if (id === `hm://${reader}`) return api({type: 'document', document: {account: reader, path: '', version: docVersion, metadata, content: []}})
+        if (id === docId) return api({type: 'document', document: {account: reader, path: docPath, version: docVersion, metadata, authors: [], content: content('A disposable discussion for this walkthrough.')}})
         if (id === `hm://${rootId}`) return api(deleted ? {type: 'tombstone'} : {type: 'comment', comment: root})
         if (id === `hm://${replyId}`) return api({type: 'comment', comment: reply})
         break
+      case '/api/Query': return api({results: []})
+      case '/api/Account': return api(authors[id] ?? {metadata: {}})
       case '/api/ResourceMetadata':
-        if (id === `hm://${reader}`) return api({metadata})
+        if (id === docId) return api({metadata})
         break
       case '/api/ListComments':
-        if (JSON.parse(url.searchParams.get('targetId') ?? '{}')?.id === `hm://${reader}`) {
+        if (JSON.parse(url.searchParams.get('targetId') ?? '{}')?.id === docId) {
           return api({comments: deleted ? [reply] : [root, reply], authors})
         }
         return api({comments: [], authors: {}})
@@ -110,7 +114,7 @@ export default {
     const server = startFixture()
     const host = `127.0.0.1:${server.port}`
     try {
-      await t.step('Press and hold my comment, then choose Edit', async () => {
+      await t.step('Set up a disposable local discussion', async () => {
         await t.tap('start-identity')
         await t.tap('me-server')
         await t.type('me-server-input', `http://${host}`)
@@ -123,16 +127,22 @@ export default {
         await t.see('me-current-name')
         await t.tap('me-done')
         await t.tap('open-site')
-        await t.type('site-url', `hm://${reader}`)
+        await t.type('site-url', docId)
         await t.tap('site-url-open')
         await t.expectText('doc-title', title)
         await t.tap('thread-0')
         await t.expectText('thread-root', original)
+      })
+      await t.step('Press and hold my own comment', async () => {
         await holdComment(t, 'thread-comment-0')
         await t.expectText('thread-bookmark', 'Bookmark')
         await t.see('Copy link')
         t.check(await menuAction(t, 'Delete'), 'The owner can delete this comment')
+      })
+      await t.step('Choose Edit and see the current text', async () => {
         await t.tap('Edit')
+        await t.session.clock('+350')
+        await t.settle()
         await t.see('Edit comment')
         await t.expectText('revision-text', original)
         await t.expectText('revision-close', 'Cancel')
@@ -148,7 +158,9 @@ export default {
         await holdComment(t, 'thread-comment-0')
         const remove = await menuAction(t, 'Delete')
         t.check(remove, 'Delete must be in the comment menu')
-        await t.tap(remove.id)
+        await t.session.tap(remove.id)
+        await t.session.clock('+350')
+        await t.settle()
         await t.see('Delete this comment?')
         await t.see(archiveWarning)
         await t.expectText('revision-delete-cancel', 'Cancel')
