@@ -41,7 +41,7 @@ async function initialDiscussion() {
     ...await seed(replyId, 'Foreign reply', startTime + 2000, current.version),
     replyParent: rootId, threadRoot: rootId, replyParentVersion: current.version, threadRootVersion: current.version,
   }
-  return {versions: [current, original], reply, state: 'initial' as 'initial' | 'updated' | 'deleted'}
+  return {versions: [current, original], reply, loseNext: false, state: 'initial' as 'initial' | 'updated' | 'deleted'}
 }
 
 type Discussion = Awaited<ReturnType<typeof initialDiscussion>>
@@ -102,6 +102,7 @@ async function publish(req: Request, discussion: Discussion): Promise<Response |
   if (!Number.isSafeInteger(ts) || ts < 0) return reject('Invalid comment timestamp', 422)
   const current = discussion.versions[0]!
   if (discussion.state !== 'deleted' && blob.body.length === 0) {
+    if (discussion.loseNext) { discussion.loseNext = false; return api({}) }
     discussion.state = 'deleted'
     return api({})
   }
@@ -112,6 +113,7 @@ async function publish(req: Request, discussion: Discussion): Promise<Response |
       !Array.isArray(block.annotations) || block.annotations.length !== 0) {
     return reject('Expected an edit to Updated text or deletion of a live comment', 409)
   }
+  if (discussion.loseNext) { discussion.loseNext = false; return api({}) }
   // Keep history in order even when the contract runner's clock is pinned before the seeded history.
   discussion.versions.unshift({...current, version, content: content(block.text), updateTime: Math.max(ts, current.updateTime + 1)})
   discussion.state = 'updated'
@@ -121,8 +123,9 @@ async function publish(req: Request, discussion: Discussion): Promise<Response |
 export async function handleDisc08Fixture(req: Request, url: URL): Promise<Response | null> {
   if (url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') return null
   if (req.method === 'POST' && url.pathname === '/disc08/reset') {
-    const {enabled} = await req.json().catch(() => ({})) ?? {}
+    const {enabled, loseNext} = await req.json().catch(() => ({})) ?? {}
     active = enabled === false ? null : await initialDiscussion()
+    if (active) active.loseNext = loseNext === true
     return Response.json({ok: true, enabled: active !== null})
   }
   if (req.method === 'POST' && url.pathname === '/disc08/assert') {

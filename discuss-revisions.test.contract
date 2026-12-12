@@ -45,7 +45,7 @@ test "signed-out reader browses history from the preview and discussion list wit
 test "owner edits the root without losing the reply draft; a foreign reply has no write actions"
   at "/me/server"
   fail fetch "https:"
-  request POST "/disc08/reset" {}
+  request POST "/disc08/reset" {"loseNext":true}
   type "me-server-input" "http://localhost:4790"
   tap "me-server-connect"
   clock data
@@ -97,6 +97,14 @@ test "owner edits the root without losing the reply draft; a foreign reply has n
   clock data
   clock settle
   clock data
+  request POST "/disc08/assert" {"state":"initial"}
+  expect tree has "revision-error"
+  expect text "revision-text" == "Updated text"
+  tap "revision-retry"
+  clock settle
+  clock data
+  clock settle
+  clock data
   request POST "/disc08/assert" {"state":"updated"}
   expect text "thread-root" == "Updated text"
   expect text "reply-composer" == "Keep this draft"
@@ -110,7 +118,7 @@ test "owner edits the root without losing the reply draft; a foreign reply has n
 test "cancel preserves the root; confirmed deletion keeps its reply and hides edit history"
   at "/me/server"
   fail fetch "https:"
-  request POST "/disc08/reset" {}
+  request POST "/disc08/reset" {"loseNext":true}
   type "me-server-input" "http://localhost:4790"
   tap "me-server-connect"
   clock data
@@ -149,6 +157,19 @@ test "cancel preserves the root; confirmed deletion keeps its reply and hides ed
   clock settle
   request POST "/disc08/assert" {"state":"initial"}
   expect text "thread-root" == "Current text"
+  tap "thread-comment-0" contextmenu
+  tap "thread-menu-delete"
+  clock +350
+  clock settle
+  tap "revision-delete-confirm"
+  clock settle
+  clock data
+  clock settle
+  clock data
+  request POST "/disc08/assert" {"state":"initial"}
+  expect text "thread-root" == "Current text"
+  tap "OK"
+  clock settle
   tap "thread-comment-0" contextmenu
   tap "thread-menu-delete"
   clock +350

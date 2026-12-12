@@ -1,6 +1,6 @@
 import {afterEach, expect, spyOn, test} from 'bun:test'
 import {changeComment, editableCommentText, loadCommentForEdit, loadCommentHistory, listCommentVersions, forget, listComments, loadDiscussions, loadThread, postComment} from '../load'
-import {commentRecordIdFromBlob, createComment, keyPairFromPrivateKey, signerFromKeyPair} from '../../crypto/index'
+import {cidFromBytes, commentRecordIdFromBlob, createComment, keyPairFromPrivateKey, signerFromKeyPair} from '../../crypto/index'
 import {saveKey, SECRET} from '../../identity/index'
 import {decode} from '../../crypto/cbor'
 
@@ -16,7 +16,7 @@ const root = {
   author: 'author',
   targetAccount: SITE,
   targetPath: '/doc',
-  content: [],
+  content: [{block: {id: 'c1', type: 'Paragraph', text: 'Root'}}],
   createTime: 1,
 }
 const store = () => {
@@ -211,16 +211,28 @@ test('comment edits re-read the version, use the original key and preserve reply
   const c = {...root, id, author, targetVersion: VERSION, content, createTime: timestamp,
     replyParent: 'parent/id', replyParentVersion: PARENT, threadRoot: 'parent/id', threadRootVersion: PARENT}
   const keys = store()
-  let posted: any[] = []
+  const posted: any[] = []
+  let current = c
+  let deleted = false
+  let lose = true
+  let emptyList = false
   fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async (input, options) => {
     const url = new URL(String(input))
     if (url.pathname === '/api/Resource') {
       expect(url.searchParams.get('id')).toBe(`hm://${id}`)
-      return json({type: 'comment', comment: c})
+      return json(deleted ? {type: 'not-found'} : {type: 'comment', comment: current})
     }
+    if (url.pathname === '/api/ListComments') return json({comments: deleted || emptyList ? [] : [current]})
+    if (url.pathname === '/api/ListCommentsByAuthor') return json({comments: deleted ? [] : [current]})
     expect(url.pathname).toBe('/api/PublishBlobs')
     const body = decode(options!.body as Uint8Array) as {blobs: {data: Uint8Array}[]}
-    posted.push(decode(body.blobs[0]!.data))
+    const signed = decode<any>(body.blobs[0]!.data)
+    posted.push(signed)
+    if (lose && signed.body.length === 0 && posted.length === 3) emptyList = true
+    if (!lose) {
+      deleted = signed.body.length === 0
+      if (!deleted) current = {...c, version: cidFromBytes(body.blobs[0]!.data).toString()}
+    }
     return json({})
   })
   const edit = {kind: 'edit' as const, text: 'After'}
@@ -228,31 +240,43 @@ test('comment edits re-read the version, use the original key and preserve reply
   expect((await changeComment(keys, server, id, VERSION, edit, timestamp + 10)).error).toContain('key is not on this device')
   expect(posted).toHaveLength(0)
   saveKey(keys, keyPairFromPrivateKey(seed), "Author", timestamp)
-  expect((await changeComment(keys, server, id, VERSION, edit, timestamp + 10)).ok).toBe(true)
+  expect(await changeComment(keys, server, id, VERSION, edit, timestamp + 10)).toMatchObject({ok: false, error: expect.stringContaining('did not confirm')})
+  expect(await changeComment(keys, server, id, VERSION, {kind: 'delete'}, timestamp + 11)).toMatchObject({ok: false, error: expect.stringContaining('did not confirm')})
+  expect((await listComments(server, `${SITE}/doc`)).comments).toEqual([c])
+  expect(await changeComment(keys, server, id, VERSION, {kind: 'delete'}, timestamp + 12)).toMatchObject({ok: false, error: expect.stringContaining('did not confirm')})
+  emptyList = false
+  posted.length = 0
+  lose = false
+  expect((await changeComment(keys, server, id, VERSION, edit, timestamp + 12)).ok).toBe(true)
   expect(posted[0].id).toBe(id.split('/')[1]!)
   expect(posted[0].body[0].text).toBe('After')
   expect(String(posted[0].replyParent)).toBe(PARENT)
   expect(String(posted[0].threadRoot)).toBe(PARENT)
-  expect((await changeComment(keys, server, id, VERSION, {kind: 'delete'}, timestamp + 20)).ok).toBe(true)
+  expect((await changeComment(keys, server, id, current.version, {kind: 'delete'}, timestamp + 20)).ok).toBe(true)
   expect(posted[1].id).toBe(posted[0].id)
   expect(posted[1].body).toEqual([])
 
   // A deleted leaf no longer has a child to point to it. Keep it through a
-  // refresh on the publishing server, even if a lagging listing repeats its body.
+  // refresh on that server, but a fresh live listing supersedes the placement.
   const parent = {...root, id: 'parent/id', author: 'parent'}
-  let list = [parent, c]
+  let list = [parent]
   fetchSpy.mockImplementation(async (input) => {
     const url = new URL(String(input))
     if (url.pathname === '/api/ResourceMetadata') return json({metadata: {name: 'Doc'}})
+    if (url.pathname === '/api/Resource') return json({type: 'not-found'})
     if (url.pathname === '/api/ListComments') return json({comments: list})
     throw new Error(`Unexpected ${url.pathname}`)
   })
   expect((await listComments(server, `${SITE}/doc`)).comments.find((r) => r.id === id)).toMatchObject({deleted: true, content: []})
-  list = [parent]
-  forget(server)
   const page = await loadThread(server, id)
   expect(page.comments.map((r) => [r.id, r.deleted, r.depth])).toEqual([[parent.id, false, 0], [id, true, 1]])
   expect(JSON.stringify(page)).not.toContain('Before')
+  list = [parent, c]
+  forget(server)
+  expect((await listComments(server, `${SITE}/doc`)).comments).toEqual([parent, c])
+  list = [parent]
+  forget(server)
+  expect((await listComments(server, `${SITE}/doc`)).comments).toEqual([parent])
   expect((await listComments('https://other-peer.test', `${SITE}/doc`)).comments).toEqual([parent])
 })
 
@@ -303,18 +327,22 @@ test('do not release history if the current Resource becomes deleted during the 
   expect(await loadCommentHistory(server, root.id)).toEqual({id: root.id, error: 'Comment deleted', versions: []})
 })
 
-test('edit loader reads fresh, refuses unsupported bodies and never returns archived text', async () => {
+test('edit loader reads the current listed revision, refuses unsupported bodies and never returns archived text', async () => {
   const server = 'https://edit-loader.test'
-  let record: unknown = {type: 'comment', comment: {...root, version: 'new', content: textBlocks('Fresh')}}
-  fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-    if (new URL(String(input)).pathname === '/api/ListComments') return json({comments: [{...root, content: textBlocks('Stale')}]})
-    return json(record)
+  const stale = {...root, content: textBlocks('Stale')}
+  let current = {...root, version: 'new', content: textBlocks('Fresh')}
+  let deleted = false
+  fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async (input, options) => {
+    if (new URL(String(input)).pathname === '/api/ListComments') {
+      return json({comments: deleted ? [] : [options?.cache === 'no-store' ? current : stale]})
+    }
+    return json(deleted ? {type: 'tombstone'} : {type: 'comment', comment: stale})
   })
   await listComments(server, `${SITE}/doc`)
   expect(await loadCommentForEdit(server, root.id)).toEqual({id: root.id, version: 'new', text: 'Fresh', error: ''})
-  record = {type: 'comment', comment: {...root, content: [...textBlocks('do not flatten'), ...textBlocks('two blocks')]}}
+  current = {...root, content: [...textBlocks('do not flatten'), ...textBlocks('two blocks')]}
   expect(await loadCommentForEdit(server, root.id)).toMatchObject({text: '', version: '', error: expect.stringMatching(/safely/)})
-  record = {type: 'tombstone'}
+  deleted = true
   expect(await loadCommentForEdit(server, root.id)).toEqual({id: root.id, version: '', text: '', error: 'Comment deleted'})
   expect((await listComments(server, `${SITE}/doc`)).comments[0]).toMatchObject({deleted: true, content: []})
 })
@@ -382,19 +410,50 @@ test('editing a surviving nested reply does not resolve the deleted ancestors ag
     replyParent: 'author/deleted-parent', replyParentVersion: PARENT, threadRoot: root.id, threadRootVersion: VERSION}
   const calls: string[] = []
   let signed: any
+  let version = VERSION
   fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async (input, options) => {
     const url = new URL(String(input))
     calls.push(url.pathname)
     if (url.pathname === '/api/Resource') {
       return json(url.searchParams.get('id') === `hm://${id}` ? {type: 'comment', comment: live} : {type: 'not-found'})
     }
+    if (url.pathname === '/api/ListComments') return json({comments: [{...live, version}]})
     const body = decode<{blobs: {data: Uint8Array}[]}>(options!.body as Uint8Array)
     signed = decode(body.blobs[0]!.data)
+    version = cidFromBytes(body.blobs[0]!.data).toString()
     return json({})
   })
   expect(await changeComment(keys, server, id, VERSION, {kind: 'edit', text: 'Still here'}, at + 1)).toMatchObject({ok: true, value: id})
-  expect(calls).toEqual(['/api/Resource', '/api/PublishBlobs'])
+  expect(calls).toEqual(['/api/Resource', '/api/ListComments', '/api/PublishBlobs', '/api/ListComments'])
   expect(String(signed.replyParent)).toBe(PARENT)
   expect(String(signed.threadRoot)).toBe(VERSION)
   expect(signed.body[0].text).toBe('Still here')
+})
+
+
+test('an unresolved or failed ancestor read does not block a successful listing', async () => {
+  const server = 'https://slow-ancestor.test'
+  const child = {...root, id: 'author/reply', threadRoot: 'author/missing', replyParent: 'author/slow'}
+  let started = 0
+  let finish!: (response: Response) => void
+  const slow = new Promise<Response>(resolve => { finish = resolve })
+  fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = new URL(String(input))
+    if (url.pathname === '/api/ListComments') return json({comments: [root, child]})
+    started++
+    if (url.searchParams.get('id') === 'hm://author/slow') return slow
+    return new Response(null, {status: 503})
+  })
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  try {
+    const result = await Promise.race([
+      listComments(server, `${SITE}/doc`),
+      new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error('listing waited for a stuck ancestor')), 1200) }),
+    ])
+    expect(result.comments).toEqual([root, child])
+    expect(started).toBe(2)
+  } finally {
+    clearTimeout(timeout)
+    finish(json({type: 'not-found'}))
+  }
 })
