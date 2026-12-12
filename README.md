@@ -1,6 +1,6 @@
 # Seed Mobile
 
-Seed Mobile (Seed Exact) is the native iOS client for [Seed Hypermedia](https://hyper.media), built with Expo's Exact
+Seed Mobile is the native iOS client for [Seed Hypermedia](https://hyper.media), built with Expo's Exact
 framework. It is a browser for the Hypermedia network with your identity built in: a toolbar with who you are and where
 you are, tabs, bookmarks for any Seed or web address, and tabs for activity, agents and identities. The bundle ID is
 `media.hyper.seed`.
