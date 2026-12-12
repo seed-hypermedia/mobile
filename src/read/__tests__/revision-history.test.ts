@@ -32,7 +32,7 @@ test('direct pinned history uses only the named gateway and shows the selected a
   const address = `${view}?%76=${pinned}`
   const page = await fetchDocPage(configured, address)
   expect(page).toMatchObject({error: '', title: 'Revision history', version: pinned, exactUrl: address, shareUrl: address, shareAsUrl: true,
-    server: site, blocks: [], children: [], commentRows: [], attributeRows: [], bookmarkUrl: '', dirHref: ''})
+    server: site, appId: '', appPinned: false, appSettings: false, blocks: [], children: [], commentRows: [], attributeRows: [], bookmarkUrl: '', dirHref: ''})
   expect(page.revisionRows.map(({id, head, message}) => ({id, head, message}))).toEqual([
     {id: pinned, head: true, message: 'Archived observation'},
     {id: genesis, head: false, message: 'First observation'},
