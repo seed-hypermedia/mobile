@@ -2115,21 +2115,6 @@ component App
   view
     main navigationKey=`${top(nav).id}` navigationBack="back" navigate=follow testId="app" width="100%" height="100%" accent-color="brand"
       display="flex" flex-direction="column"
-      // Non-route native sheet. The component supplies the contents; the app owns the dialog lifetime.
-      dialog id="revision-sheet" close=revisionDismissed aria-label=(revisionKind == "history" ? "Edit history" : "Edit comment")
-        DiscussRevisionSheet(kind=revisionKind, id=revisionId, name=revisionName, draft=revisionText, baseText=revisionBase, loading=revisionLoading, error=(revisionReadError != "" ? revisionReadError : revisionSaveError), saving=pending(revisionChanged), versions=(revisionReady ? revisionBody.versions : []), selected=revisionSelected, edit=revisionEdit, save=revisionSave, close=revisionClose, retry=revisionRetry, select=revisionSelect, now=(time.epochAtZero + readTick), utc=time.utcOffset)
-      dialog id="revision-delete" close=revisionCancelDelete role="alertdialog" aria-label="Delete this comment?"
-        text "You will publicly delete this comment, although other peers may have already archived it."
-        button commandfor="revision-delete" command="close" testId="revision-delete-cancel"
-          text "Cancel"
-        button press=revisionDelete destructive=true commandfor="revision-delete" command="close" testId="revision-delete-confirm"
-          text "Delete"
-      dialog id="revision-delete-error" role="alertdialog" aria-label="Could not delete comment"
-        text revisionNotice
-        button commandfor="revision-delete-error" command="close"
-          text "OK"
-      if revisionNotice != ""
-        text revisionNotice role="status" testId="revision-status"
       // Without tabs the routes are the root's own children. The routes keep the indentation they had inside the
       // former tab panels, so the view's blocks line up with every branch that edits them.
       for e in stack(nav) key=e.id
@@ -2378,6 +2363,22 @@ component App
                   openBrowser=vaultOpenBrowser
                 )
               // <<< pkg:vault view
+      // Non-route native sheet. The component supplies the contents; the app owns the dialog lifetime.
+      if revisionKind != "" or revisionNotice != ""
+        dialog id="revision-sheet" close=revisionDismissed aria-label=(revisionKind == "history" ? "Edit history" : "Edit comment")
+          DiscussRevisionSheet(kind=revisionKind, id=revisionId, name=revisionName, draft=revisionText, baseText=revisionBase, loading=revisionLoading, error=(revisionReadError != "" ? revisionReadError : revisionSaveError), saving=pending(revisionChanged), versions=(revisionReady ? revisionBody.versions : []), selected=revisionSelected, edit=revisionEdit, save=revisionSave, close=revisionClose, retry=revisionRetry, select=revisionSelect, now=(time.epochAtZero + readTick), utc=time.utcOffset)
+        dialog id="revision-delete" close=revisionCancelDelete role="alertdialog" aria-label="Delete this comment?"
+          text "You will publicly delete this comment, although other peers may have already archived it."
+          button commandfor="revision-delete" command="close" testId="revision-delete-cancel"
+            text "Cancel"
+          button press=revisionDelete destructive=true commandfor="revision-delete" command="close" testId="revision-delete-confirm"
+            text "Delete"
+        dialog id="revision-delete-error" role="alertdialog" aria-label="Could not delete comment"
+          text revisionNotice
+          button commandfor="revision-delete-error" command="close"
+            text "OK"
+      if revisionNotice != ""
+        text revisionNotice role="status" testId="revision-status"
       // Without tabs the routes are the root's own children; this alert paints over them.
       if failed(readShelf) or failed(readBookmarkChanged)
         text "Could not access bookmarks on this device." role="alert" position="absolute" top=0 left=0 right=0 padding=8
