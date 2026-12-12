@@ -2,7 +2,7 @@
 // comment lookups (`Resource hm://author/tsid`), and publishing a signed comment (`POST /api/PublishBlobs`, DAG-CBOR).
 import {api, ConnectivityError, SeedError} from '../read/client'
 import {hmUrl} from '../read/ids'
-import {createComment, commentRecordIdFromBlob, principalFromEd25519} from '../crypto/index'
+import {createComment, cidFromBytes, commentRecordIdFromBlob, principalFromEd25519, reviseComment, type HMPublishBlobsInput} from '../crypto/index'
 import {encode as cborEncode} from '../crypto/cbor'
 import {signerFor} from '../identity/index'
 import {
@@ -17,6 +17,8 @@ import {
   targetIdJson,
   threadRows,
   docHref,
+  commentMarkdown,
+  timeMs,
   threadHref,
   type Authors,
   type CommentRow,
@@ -30,6 +32,7 @@ export type Listing = {comments: RawComment[]; authors: Authors}
 const base = (server: string) => server.replace(/\/+$/, '')
 
 type ReadCache = {
+  generation: number
   lists: Map<string, Listing>
   pending: Map<string, Promise<Listing>>
   comments: Map<string, RawComment>
@@ -48,13 +51,30 @@ export class DiscussionReads {
     const generation = generations.get(base(this.server)) ?? 0
     if (this.seen !== generation) {
       this.seen = generation
-      this.cache = {lists: new Map(), pending: new Map(), comments: new Map(), titles: new Map()}
+      this.cache = {generation, lists: new Map(), pending: new Map(), comments: new Map(), titles: new Map()}
     }
     return this.cache
   }
 }
 
 const generations = new Map<string, number>()
+const currentCache = (server: string, cache: ReadCache) => cache.generation === (generations.get(base(server)) ?? 0)
+// Retain the placement, never the body, of deletions witnessed by this app.
+// Bound the overlay; deep links can recover evicted entries from the gateway.
+const observedDeletes = new Map<string, {server: string; placement: RawComment}>()
+const placementKey = (server: string, id: string) => JSON.stringify([base(server), id])
+function asTombstone(c: RawComment): RawComment {
+  return {
+    id: c.id, version: '', author: c.author, targetAccount: c.targetAccount, targetPath: c.targetPath,
+    targetVersion: c.targetVersion, replyParent: c.replyParent, threadRoot: c.threadRoot,
+    createTime: c.createTime, visibility: c.visibility, deleted: true, content: [],
+  }
+}
+function observeDelete(server: string, c: RawComment) {
+  observedDeletes.set(placementKey(server, c.id), {server: base(server), placement: asTombstone(c)})
+  if (observedDeletes.size > 128) observedDeletes.delete(observedDeletes.keys().next().value!)
+  forget(server)
+}
 const defaultReads = new Map<string, DiscussionReads>()
 function readsFor(server: string): DiscussionReads {
   let reads = defaultReads.get(base(server))
@@ -72,19 +92,21 @@ function message(e: unknown): string {
   return e instanceof SeedError ? e.message : `Couldn't load the discussion.`
 }
 
+async function readListing(server: string, ref: string, fresh = false): Promise<Listing> {
+  const {uid, path} = parseRef(ref)
+  const res = await api(base(server), 'ListComments', {targetId: targetIdJson(uid, path)}, {fresh})
+  if (!Array.isArray(res?.comments) || res.error) throw new SeedError('The comment list is unavailable.')
+  return {comments: res.comments, authors: res.authors && typeof res.authors === 'object' ? res.authors : {}}
+}
+
 async function listing(server: string, ref: string, cache: ReadCache): Promise<Listing> {
   const hit = cache.lists.get(ref)
   if (hit) return hit
   const running = cache.pending.get(ref)
   if (running) return running
-  const {uid, path} = parseRef(ref)
   const p = (async () => {
-    const res = await api(base(server), 'ListComments', {targetId: targetIdJson(uid, path)})
-    if (!Array.isArray(res?.comments) || res.error) throw new SeedError('The comment list is unavailable.')
-    const result: Listing = {
-      comments: res.comments.filter((c: RawComment) => commentRef(c) === ref),
-      authors: res?.authors && typeof res.authors === 'object' ? res.authors : {},
-    }
+    const {comments, authors} = await readListing(server, ref)
+    const result = {comments: await completeListing(server, ref, comments, cache), authors}
     for (const c of result.comments) cache.comments.set(c.id, c)
     cache.lists.set(ref, result)
     return result
@@ -129,15 +151,86 @@ function commentRef(c: RawComment): string {
   return refOf(c.targetAccount, pathSegments(c.targetPath))
 }
 
-async function fetchComment(server: string, id: string, cache?: ReadCache): Promise<RawComment> {
+function isLiveComment(res: any, id: string): res is {type: 'comment'; comment: RawComment} {
+  return res?.type === 'comment' && !res.error && res.comment?.id === id && isPublic(res.comment) &&
+    Array.isArray(res.comment.content) && res.comment.content.length > 0
+}
+
+function missingComment(res: any): boolean {
+  return !res?.error && (res?.type === 'tombstone' || res?.type === 'not-found')
+}
+
+function emptyComment(res: any, id: string): boolean {
+  return res?.type === 'comment' && !res.error && res.comment?.id === id && isPublic(res.comment) &&
+    Array.isArray(res.comment.content) && res.comment.content.length === 0
+}
+
+async function fetchComment(server: string, id: string, cache?: ReadCache, signal?: AbortSignal): Promise<RawComment> {
   const hit = cache?.comments.get(id)
   if (hit) return hit
-  const res = await api(base(server), 'Resource', {id: hmUrl(id)})
-  if (res?.type !== 'comment' || res.error || res.comment?.id !== id || !isPublic(res.comment)) {
-    throw new SeedError('This comment is unavailable.')
+  const res = await api(base(server), 'Resource', {id: hmUrl(id)}, {signal})
+  if (isLiveComment(res, id)) {
+    cache?.comments.set(id, res.comment)
+    return res.comment
   }
-  cache?.comments.set(id, res.comment)
-  return res.comment
+  if (!signal?.aborted && (missingComment(res) || emptyComment(res, id))) {
+    const known = observedDeletes.get(placementKey(server, id))?.placement
+    if (known) return known
+    // A not-found alone is ambiguous. A readable matching version is needed for placement.
+    const prior = (await readVersions(server, id, signal).catch(() => [])).find(c => c.targetAccount && c.author === id.split('/')[0] && isPublic(c))
+    if (prior) {
+      const placement = asTombstone(prior)
+      cache?.comments.set(id, placement)
+      return placement
+    }
+  }
+  throw new SeedError('This comment is unavailable.')
+}
+
+const ANCESTOR_BUDGET_MS = 250
+
+async function completeListing(server: string, ref: string, listed: RawComment[], cache: ReadCache): Promise<RawComment[]> {
+  const rows = new Map(listed.filter(c => commentRef(c) === ref).map(c => [c.id, c]))
+  for (const [key, {server: origin, placement}] of observedDeletes) {
+    if (origin !== base(server) || commentRef(placement) !== ref) continue
+    const listedRow = rows.get(placement.id)
+    if (!listedRow) rows.set(placement.id, placement)
+    else if (!listedRow.deleted && currentCache(server, cache)) observedDeletes.delete(key)
+  }
+  const pending = new Set<string>()
+  const seen = new Set<string>()
+  const queueParents = (c: RawComment) => {
+    for (const id of [c.threadRoot, c.replyParent]) if (id && !rows.has(id) && !seen.has(id)) pending.add(id)
+  }
+  for (const c of rows.values()) if (isPublic(c)) queueParents(c)
+  if (!pending.size) return [...rows.values()]
+
+  // Recovery is optional. Share one deadline across Resource and archive requests.
+  const controller = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<void>(resolve => {
+    timer = setTimeout(() => { controller.abort(); resolve() }, ANCESTOR_BUDGET_MS)
+  })
+  const recover = async () => {
+    while (!controller.signal.aborted && seen.size < 24 && pending.size) {
+      const id = pending.values().next().value!
+      pending.delete(id)
+      seen.add(id)
+      // Don't let optional or late results mutate the visit cache.
+      const c = await fetchComment(server, id, undefined, controller.signal).catch(() => null)
+      if (!controller.signal.aborted && c?.deleted && commentRef(c) === ref) {
+        rows.set(id, c)
+        queueParents(c)
+      }
+    }
+  }
+  try {
+    await Promise.race([deadline, Promise.all(Array.from({length: 4}, recover))])
+    return [...rows.values()]
+  } finally {
+    clearTimeout(timer)
+    controller.abort()
+  }
 }
 
 async function docTitle(server: string, ref: string, cache: ReadCache): Promise<string> {
@@ -165,7 +258,8 @@ export async function loadThread(server: string, id: string, reads = readsFor(se
       listing(server, ref, cache),
       docTitle(server, ref, cache).catch(() => 'Document'),
     ])
-    let rows = threadRows(rootId, comments, authors, base(server))
+    const direct = comments.some(row => row.id === c.id) ? comments : [...comments, c]
+    let rows = threadRows(rootId, direct, authors, base(server))
     if (rows.length === 0) {
       // The listing may lag a fresh comment: show what we can look up directly.
       const root = rootId === c.id ? c : await fetchComment(server, rootId, cache)
@@ -311,5 +405,160 @@ export async function postComment(
       error: e instanceof SeedError ? e.message : `Couldn't post: ${(e as any)?.message ?? e}`,
       value: '',
     }
+  }
+}
+
+const DELETED = 'Comment deleted'
+
+async function fetchLiveRevision(server: string, id: string): Promise<RawComment> {
+  const res = await api(base(server), 'Resource', {id: hmUrl(id)}, {fresh: true})
+  if (emptyComment(res, id) || res?.type === 'tombstone' || (res?.type === 'not-found' && readsFor(server).data.comments.get(id)?.deleted)) {
+    const cached = readsFor(server).data.comments.get(id)
+    if (cached && !cached.deleted && isPublic(cached)) observeDelete(server, cached)
+    throw new SeedError(DELETED)
+  }
+  if (res?.type !== 'comment' || res.error || res.comment?.id !== id || !res.comment?.version || !isPublic(res.comment)) {
+    throw new SeedError('This comment is unavailable.')
+  }
+  return res.comment
+}
+
+// The Resource read locates the target, but its snapshot may predate the live index.
+async function readCurrentComment(server: string, id: string): Promise<RawComment> {
+  const addressed = await fetchLiveRevision(server, id)
+  const ref = commentRef(addressed)
+  const {comments} = await readListing(server, ref, true)
+  const current = comments.find(row => row.id === id && isPublic(row) && !row.deleted && commentRef(row) === ref)
+  if (!current) throw new SeedError('This comment is unavailable.')
+  return current
+}
+
+async function publishComment(server: string, input: HMPublishBlobsInput) {
+  const r = await fetch(`${base(server)}/api/PublishBlobs`, {
+    method: 'POST',
+    redirect: 'error', // Never forward a signed body to a different destination.
+    exactTimeout: 15000,
+    headers: {'Content-Type': 'application/cbor', Accept: 'application/json'},
+    body: cborEncode({blobs: input.blobs.map((b) => (b.cid ? {cid: b.cid, data: b.data} : {data: b.data}))}) as any,
+  } as RequestInit)
+  if (!r.ok) {
+    let detail = ''
+    try {
+      const j = await r.json()
+      detail = String(j?.error ?? j?.json?.error ?? '')
+    } catch {}
+    throw new SeedError(`The server refused the comment (${r.status})${detail ? `: ${detail}` : '.'}`)
+  }
+}
+
+// Internal archive read: a successful response is NOT evidence that the comment is live.
+async function readVersions(server: string, id: string, signal?: AbortSignal): Promise<RawComment[]> {
+  const response = await api(base(server), 'ListCommentVersions', {id}, {signal})
+  if (!Array.isArray(response?.versions)) throw new SeedError('Could not load edit history')
+  return response.versions.filter((item: RawComment) => item?.id === id && Array.isArray(item.content))
+}
+
+export async function listCommentVersions(server: string, id: string): Promise<RawComment[]> {
+  await fetchLiveRevision(server, id)
+  const versions = await readVersions(server, id)
+  // The winner may have changed while the archive was loading. Fail closed.
+  await fetchLiveRevision(server, id)
+  return versions
+}
+
+export async function loadCommentForEdit(server: string, id: string) {
+  try {
+    const c = await readCurrentComment(server, id)
+    const text = editableCommentText(c)
+    if (text === null) throw new SeedError('This comment contains content this editor cannot change safely.')
+    return {id, version: c.version, text, error: ''}
+  } catch (e) {
+    return {id, version: '', text: '', error: message(e)}
+  }
+}
+
+export async function loadCommentHistory(server: string, id: string) {
+  try {
+    const versions = await listCommentVersions(server, id)
+    return {id, error: '', versions: versions.map((c) => ({id: c.version, md: commentMarkdown(c.content, server), at: timeMs(c.updateTime ?? c.createTime)}))}
+  } catch (e) {
+    return {id, error: e instanceof SeedError && e.message === DELETED ? DELETED : 'Could not load edit history', versions: []}
+  }
+}
+
+export function editableCommentText(c: RawComment): string | null {
+  if (!Array.isArray(c.content) || c.content.length !== 1) return null
+  const node = c.content[0]
+  const b = node?.block
+  if (node?.children?.length || b?.type !== 'Paragraph' || !b.id || typeof b.text !== 'string' || b.annotations?.length || b.link) return null
+  return b.text
+}
+
+/** Always read the current record from its discussion server before signing, not from the listing cache. */
+export async function changeComment(
+  store: any,
+  server: string,
+  id: string,
+  expectedVersion: string,
+  change: {kind: 'edit'; text: string} | {kind: 'delete'},
+  nowMs: number,
+): Promise<PostReply> {
+  try {
+    const account = id.split('/')[0] ?? ''
+    const c = await readCurrentComment(server, id)
+    const ref = commentRef(c)
+    if (c.author !== account || !account) throw new SeedError('This comment is unavailable.')
+    if (!expectedVersion || c.version !== expectedVersion) throw new SeedError('This comment changed. Review the latest version before trying again.')
+    if (!c.targetVersion) throw new SeedError('The original document version is unavailable.')
+    const path = pathSegments(c.targetPath)
+    const common = {
+      commentId: id, docId: {uid: c.targetAccount, path}, docVersion: c.targetVersion,
+      timestampMs: Math.round(nowMs), visibility: String(c.visibility ?? '').toUpperCase() === 'PRIVATE' ? 'Private' as const : '' as const,
+    }
+    let edit = null
+    if (change.kind === 'edit') {
+      const oldText = editableCommentText(c)
+      if (oldText === null) throw new SeedError('This comment contains content this editor cannot change safely.')
+      if (!change.text.trim()) throw new SeedError('Write something first.')
+      if (change.text === oldText) throw new SeedError('Change the text before saving.')
+      if ((c.replyParent && !c.replyParentVersion) || (c.threadRoot && !c.threadRootVersion)) {
+        throw new SeedError('The reply version is unavailable. Refresh the thread and try again.')
+      }
+      const block = c.content[0]!.block
+      edit = {
+        kind: 'edit' as const,
+        content: [{block: {type: 'Paragraph' as const, id: block.id, text: change.text, attributes: block.attributes}}],
+        replyParentVersion: c.replyParentVersion, threadRootVersion: c.threadRootVersion,
+      }
+    }
+    // Look up the original key after the network read, so key removal while loading fails closed.
+    const s = signerFor(store, account)
+    if (!s) throw new SeedError('The original identity’s key is not on this device.')
+    const input = await reviseComment(edit ? {...common, ...edit} : {...common, kind: 'delete'}, {
+      principal: principalFromEd25519(s.publicKey), sign: async (m: Uint8Array) => s.sign(m),
+    })
+    await publishComment(server, input)
+    // Upload acknowledgement is not proof that this signed blob won the revision race.
+    // Forget old rows even if confirmation fails, but don't install a speculative tombstone.
+    forget(server)
+    const version = cidFromBytes(input.blobs[0]!.data).toString()
+    const unconfirmed = new SeedError('The server did not confirm this change. Refresh the thread or try again.')
+    const after = await readListing(server, ref, true)
+    const winner = after.comments.find(row => row.id === id)
+    if (change.kind === 'edit') {
+      if (winner?.version !== version || !isPublic(winner) || winner.deleted || commentRef(winner) !== ref) throw unconfirmed
+    } else {
+      if (winner) throw unconfirmed
+      // Some gateways turn a failed ListComments lookup into an empty list. An
+      // empty list is not proof; the independent author lookup propagates errors.
+      if (!after.comments.some(row => commentRef(row) === ref && !row.deleted && isPublic(row))) {
+        const byAuthor = await api(base(server), 'ListCommentsByAuthor', {authorId: targetIdJson(account, [])}, {fresh: true})
+        if (byAuthor?.error || !Array.isArray(byAuthor?.comments) || byAuthor.comments.some((row: RawComment) => row.id === id)) throw unconfirmed
+      }
+      observeDelete(server, c)
+    }
+    return {ok: true, error: '', value: id}
+  } catch (e) {
+    return {ok: false, error: `Couldn’t ${change.kind === 'edit' ? 'save' : 'delete'}: ${e instanceof Error ? e.message : e}`, value: ''}
   }
 }
