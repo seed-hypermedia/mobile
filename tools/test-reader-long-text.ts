@@ -13,6 +13,7 @@ import {PORT} from './test-server/ports'
 const [platform = 'web', ...rest] = process.argv.slice(2)
 assert(platform === 'web' || platform === 'ios', 'Pass web or ios')
 const blocks = ['block-0', 'block-1', 'block-2', 'block-3', 'block-4', 'block-5']
+// A new store per run: native hosts keep a named store, and --reset-storage would also stop this fixture server.
 const shot = process.env.LONG_TEXT_SHOT
 const server = Bun.serve({port: PORT, hostname: '127.0.0.1', fetch: handle})
 try {
@@ -37,7 +38,7 @@ try {
     'tree',
     ...blocks.map((b) => `layout ${b}`),
   ]
-  const run = await $`bun exact.mjs agent ${platform} ${rest} --storage long-text --reset-storage --json ${ops}`.nothrow().quiet()
+  const run = await $`bun exact.mjs agent ${platform} ${rest} --storage long-text-${Date.now()} --json ${ops}`.nothrow().quiet()
   const out = run.stdout.toString()
   if (process.env.LONG_TEXT_DEBUG) console.log(out, run.stderr.toString())
   const replies = out.trim().split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l))
