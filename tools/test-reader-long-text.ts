@@ -41,7 +41,10 @@ try {
   const out = run.stdout.toString()
   if (process.env.LONG_TEXT_DEBUG) console.log(out, run.stderr.toString())
   const replies = out.trim().split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l))
+  // A failed build or op drives nothing: that is a failure, not a page that fits.
+  assert.equal(run.exitCode, 0, `exact agent failed (exit ${run.exitCode}):\n${run.stderr.toString().slice(-2000)}`)
   const layouts = replies.slice(-blocks.length)
+  assert.equal(layouts.filter((r) => r.node).length, blocks.length, 'Every block must report its layout')
   const failures: string[] = []
   for (const [i, r] of layouts.entries()) {
     assert(r.node, `${blocks[i]} has no layout: ${JSON.stringify(r).slice(0, 400)}`)
