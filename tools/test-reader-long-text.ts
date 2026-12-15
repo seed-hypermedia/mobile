@@ -37,7 +37,7 @@ try {
     'tree',
     ...blocks.map((b) => `layout ${b}`),
   ]
-  const run = await $`bun exact.mjs agent ${platform} ${rest} --storage long-text --json ${ops}`.nothrow().quiet()
+  const run = await $`bun exact.mjs agent ${platform} ${rest} --storage long-text --reset-storage --json ${ops}`.nothrow().quiet()
   const out = run.stdout.toString()
   if (process.env.LONG_TEXT_DEBUG) console.log(out, run.stderr.toString())
   const replies = out.trim().split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l))
