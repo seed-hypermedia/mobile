@@ -4,7 +4,7 @@
 // sign-in (~/.config/secrets/appstoreconnect-mintter-seed/key.json, see Deck docs/SECRETS.md).
 //
 //   tools/testflight-verify.mjs <build-number> [version]      # e.g. 2872.16.55 0.1.0
-//   NOTIFY=0 ... to skip the Telegram message; TIMEOUT_MIN (default 45).
+//   NOTIFY=0 ... to skip the Telegram message; TIMEOUT_MIN (default 180: Apple can take over an hour to release a processed build to testers).
 import {createPrivateKey, sign} from 'node:crypto'
 import {readFileSync, existsSync} from 'node:fs'
 import {homedir} from 'node:os'
@@ -54,8 +54,8 @@ function notify(message) {
   spawnSync(bin, ['--key', `seed-exact-testflight-${build}`], {input: message, stdio: ['pipe', 'inherit', 'inherit']})
 }
 
-const label = `Seed Exact ${version ? version + ' ' : ''}(${build})`
-const deadline = Date.now() + Number(process.env.TIMEOUT_MIN ?? 45) * 60_000
+const label = `Seed ${version ? version + ' ' : ''}(${build})`
+const deadline = Date.now() + Number(process.env.TIMEOUT_MIN ?? 180) * 60_000
 const apps = await api(`/v1/apps?filter[bundleId]=${encodeURIComponent(bundleId)}&fields[apps]=bundleId`)
 const app = apps.data.find((candidate) => candidate.attributes.bundleId === bundleId)
 if (!app) throw new Error(`No App Store Connect record for ${bundleId} under the configured Mintter account`)
@@ -107,7 +107,7 @@ for (;;) {
     }
   }
   if (Date.now() > deadline) {
-    notify(`${label}: still ${state} after ${process.env.TIMEOUT_MIN ?? 45} min; giving up waiting.`)
+    notify(`${label}: still ${state} after ${process.env.TIMEOUT_MIN ?? 180} min; giving up waiting.`)
     process.exit(1)
   }
   await new Promise((r) => setTimeout(r, 30_000))

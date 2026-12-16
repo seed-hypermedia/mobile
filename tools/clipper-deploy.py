@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deploy tested main pushes that change Seed Exact, in order. Run from Clipper's launch agent."""
+"""Deploy tested main pushes that change the Seed app, in order. Run from Clipper's launch agent."""
 import datetime
 import fcntl
 import json
@@ -134,7 +134,7 @@ def tick():
                      shipped=shipped)
         save(state)
     if state["phase"] == "pending":
-        status(sha, "pending", f"Building Seed Exact {state['build']}", job["html_url"])
+        status(sha, "pending", f"Building Seed {state['build']}", job["html_url"])
         try:
             run("git", "checkout", "--quiet", "--detach", sha)
             deliver(state)
