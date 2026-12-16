@@ -4,7 +4,7 @@ import {discussionPanes} from '../sources'
 
 const origin = 'https://listed.test'
 const ref = 'site/doc'
-const root = {id: 'writer/root', author: 'writer', targetAccount: 'site', targetPath: '/doc', content: [], createTime: 1}
+const root = {id: 'writer/root', author: 'writer', targetAccount: 'site', targetPath: '/doc', content: [{block: {id: 'c1', type: 'Paragraph', text: 'Root'}}], createTime: 1}
 const reply = {...root, id: 'writer/reply', threadRoot: root.id}
 const initial = [root, reply, {...reply, id: 'writer/private', visibility: 'PRIVATE'},
   {...reply, id: 'writer/foreign', targetPath: '/other'}, {...root, id: 'writer/unrelated'}]

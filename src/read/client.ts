@@ -17,13 +17,17 @@ export class ConnectivityError extends SeedError {
 
 const TIMEOUT = 15000
 
-async function getJson(url: string, body?: Uint8Array, isolated = false): Promise<any> {
+type ReadOptions = {fresh?: boolean; signal?: AbortSignal}
+
+async function getJson(url: string, body?: Uint8Array, isolated = false, options?: ReadOptions): Promise<any> {
   let res: Response
   try {
     res = await fetch(url, {
       headers: {Accept: 'application/json', ...(body ? {'Content-Type': 'application/cbor'} : {})},
       ...(body ? {method: 'POST', body} : {}),
       ...(isolated ? {credentials: 'omit', redirect: 'error'} : {}),
+      ...(options?.fresh ? {cache: 'no-store', redirect: 'error'} : {}),
+      ...(options?.signal ? {signal: options.signal} : {}),
       exactTimeout: TIMEOUT,
     } as any)
   } catch {
@@ -47,8 +51,8 @@ export function apiUrl(server: string, key: string, params: Record<string, unkno
   return `${server.replace(/\/+$/, '')}/api/${key}${qs ? `?${qs}` : ''}`
 }
 
-export async function api(server: string, key: string, params: Record<string, unknown>): Promise<any> {
-  return unpack(await getJson(apiUrl(server, key, params)))
+export async function api(server: string, key: string, params: Record<string, unknown>, options?: ReadOptions): Promise<any> {
+  return unpack(await getJson(apiUrl(server, key, params), undefined, false, options))
 }
 
 // Do not follow redirects or send credentials when the request contains typed search words.
