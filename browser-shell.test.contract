@@ -16,6 +16,8 @@ test "shell: a new tab shows the empty address pill, the tab count and no Share"
   // Start does not repeat the toolbar: no second identity button or search field.
   expect tree missing "start-identity"
   expect tree missing "open-site"
+  // Explore is a visible word (an icon token for it would draw blank on the web).
+  expect text "start-explore" == "Explore"
 
 test "shell: a Seed page puts its title, Signed, its host and version in the pill and enables Share"
   clock data

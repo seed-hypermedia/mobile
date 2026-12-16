@@ -47,8 +47,10 @@ component StartPage
             font="-exact-large-title" font-weight=800 letter-spacing=-0.8
             flex=1 min-width=0 line-clamp=1
             testId=startId(active, "start-title")
-          button press=explore disabled=busy aria-label="Explore" min-width=44 min-height=44 testId=startId(active, "start-explore")
-            image "symbol:sf/safari" aria-hidden=true
+          // Explore is words, not an icon: no icon token every host draws says "explore", and the toolbar's
+          // magnifier already means search.
+          button press=explore disabled=busy min-height=44 padding="0 10px" testId=startId(active, "start-explore")
+            text "Explore" font="-exact-subheadline" font-weight=600 color="brand"
           button press=openInbox aria-label=(unread > 0 ? `Inbox, ${unread} unread` : "Inbox") min-width=44 min-height=44 testId=startId(active, "start-inbox")
             view position="relative"
               image "symbol:notifications" aria-hidden=true
