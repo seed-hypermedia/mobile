@@ -38,3 +38,25 @@ test "polish: the agent server is set in Agents, not in the Identity sheet"
   tap "agents-server"
   clock settle
   expect tree has "agents-server-input"
+
+// Without an identity, Ask leads with the one thing to do (choose an identity) and hides what would only be disabled:
+// the agent picker, Model providers and the server's connection line. The server can still be set before signing in.
+test "agents: with no identity, Ask says to choose one and still opens the agent server"
+  clock settle
+  clock data
+  tap "trail-ask"
+  clock settle
+  expect tree has "agents-no-identity"
+  expect tree has "agents-identity"
+  expect tree missing "agents-filter"
+  expect tree missing "agents-providers"
+  expect tree missing "agents-server-status"
+  expect tree has "agents-server"
+  tap "agents-server"
+  clock settle
+  expect tree has "agents-server-input"
+  back
+  clock settle
+  tap "agents-identity"
+  clock settle
+  expect tree has "me-title"
