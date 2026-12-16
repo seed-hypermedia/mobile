@@ -246,10 +246,22 @@ component AgentsScreen
         min-height=0
         refresh=retry
         testId="agents-placeholder"
-        section
-          button popovertarget=menuId disabled=(not ready or data.error != "" or account == "") testId="agents-filter"
-            text filterName role="heading" aria-level=2
-            image "symbol:sf/chevron.down" aria-hidden=true
+        // Without an identity nothing here works (agent servers accept only signed requests), so the sheet says that
+        // once, with the way to fix it, and hides the controls it would otherwise show disabled.
+        if account == ""
+          section
+            column gap=2 padding-top=4 padding-bottom=4 testId="agents-no-identity"
+              text "Choose an identity to talk to agents" font="-exact-headline"
+              text "Agent servers accept only signed requests." font="-exact-subheadline"
+                color="-exact-secondary-label"
+            button press=follow("/me") testId="agents-identity"
+              image "symbol:person"
+              text "Open Identity" flex=1
+        else
+          section
+            button popovertarget=menuId disabled=(not ready or data.error != "") testId="agents-filter"
+              text filterName role="heading" aria-level=2
+              image "symbol:sf/chevron.down" aria-hidden=true
         if ask != ""
           section testId="agents-ask"
             header
@@ -266,25 +278,18 @@ component AgentsScreen
           button press=follow("/agents/server") testId="agents-server"
             column flex=1 min-width=0 gap=4
               text server overflow-wrap="break-word" font="-exact-subheadline"
-              text (account == "" ? "Choose an identity to connect" : loading ? "Connecting…" : data.health) color="-exact-secondary-label"
-                font="-exact-footnote"
+              if account != ""
+                text (loading ? "Connecting…" : data.health) color="-exact-secondary-label"
+                  font="-exact-footnote"
             image "symbol:forward-chevron" color="-exact-secondary-label"
-          button press=follow("/providers") disabled=(account == "") testId="agents-providers"
-            text "Model providers" flex=1
-            image "symbol:forward-chevron" color="-exact-secondary-label"
-        if account == ""
-          section
-            column gap=2 padding-top=4 padding-bottom=4 testId="agents-no-identity"
-              text "Choose an identity" font="-exact-headline"
-              text "Agent servers accept signed requests. Choose or create one in Identity to start a conversation." font="-exact-subheadline"
-                color="-exact-secondary-label"
-            button press=follow("/me") testId="agents-identity"
-              image "symbol:person"
-              text "Open Identity" flex=1
-        else if loading and not ready
+          if account != ""
+            button press=follow("/providers") testId="agents-providers"
+              text "Model providers" flex=1
+              image "symbol:forward-chevron" color="-exact-secondary-label"
+        if account != "" and loading and not ready
           section
             text "Loading agents…" color="-exact-secondary-label" testId="agents-loading"
-        else if ready
+        else if account != "" and ready
           if data.error != ""
             section
               AgentError(region="agents", message="Couldn't load agents", retry=retryAgents)
