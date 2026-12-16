@@ -37,6 +37,7 @@ test "details: the pill opens Page details with signer, exact address, version a
   expect tree has "details-citations"
   expect tree has "details-comments"
   expect tree has "details-history"
+  expect text "details-history-heading" == "History"
   expect disabled "details-version-4"
   expect enabled "details-version-3"
   expect enabled "details-bookmark"

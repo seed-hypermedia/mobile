@@ -141,3 +141,13 @@ test('compound "Signed by" says when the loaded history is partial', async () =>
   const complete = await loadPageDetails(server, `${uid}/notes`, 'c.d')
   expect(complete.signer).toBe('Grace, Ada')
 })
+
+// Contract's `expect` reads a node's presence and text, not its role, so this guards the History heading's semantics
+// at the source: the section header must stay a level-3 heading for VoiceOver's rotor (Ion's review of mobile#92).
+test('Page details keeps History a level-3 heading inside its section header', async () => {
+  const source = await Bun.file(new URL('../../../page-details.contract', import.meta.url)).text()
+  const line = source.split('\n').find((l) => l.includes('"details-history-heading"')) ?? ''
+  expect(line).toContain('text "History"')
+  expect(line).toContain('role="heading"')
+  expect(line).toContain('aria-level=3')
+})

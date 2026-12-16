@@ -222,7 +222,8 @@ component PageDetailsScreen
           if ready and details.history.length > 0
             section
               header
-                text "History"
+                // The section's header, and still a heading to VoiceOver's rotor (level 3, under the sheet's title).
+                text "History" role="heading" aria-level=3 testId=pdTid(active, "details-history-heading")
               row gap=8 overflow-x="auto" testId=pdTid(active, "details-history")
                 for h in details.history key = h.id
                   button press=openVersion(`${details.pageUrl}?v=${h.id}`)
