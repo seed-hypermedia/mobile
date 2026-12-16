@@ -709,7 +709,9 @@ component DirectoryScreen
                 if q == "" and it.depth > 0
                   column width=(it.depth * 16) flex-shrink=0 aria-hidden=true
                 text it.title flex=1 min-width=0 color="-exact-label" testId=tid(active, `dir-title-${i}`)
-                text it.kind font="-exact-footnote" color="-exact-secondary-label" testId=tid(active, `dir-kind-${i}`)
+                // Most rows are documents: name only the other kinds (App, Agent, Collection), not "Document" on every row.
+                if it.kind != "Document"
+                  text it.kind font="-exact-footnote" color="-exact-secondary-label" testId=tid(active, `dir-kind-${i}`)
                 if it.id == current
                   image "symbol:checkmark" color="brand" aria-label="Current document"
             if loading and rows.length > 0

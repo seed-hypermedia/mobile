@@ -91,7 +91,8 @@ test "the directory opens, search filters, and a row opens its document"
   clock data
   clock settle
   expect text "dir-title-0" == "Glossary"
-  expect text "dir-kind-0" == "Document"
+  // A document row is named by its title alone; only other kinds carry a label.
+  expect tree missing "dir-kind-0"
   expect tree missing "dir-row-20"
   type "directory-search" "zzzz-no-such-doc"
   clock +250

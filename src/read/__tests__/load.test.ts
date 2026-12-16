@@ -231,3 +231,16 @@ test('a document is readable while its interaction summary is still pending', as
     summary.resolve(json({}))
   }
 })
+
+test('a space without a name gives the directory no title, never its id', async () => {
+  const server = 'https://read-unnamed-space.test'
+  fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = new URL(String(input))
+    if (url.pathname === '/api/QueryDocuments') return Response.json({documents: []})
+    return json({type: 'account', metadata: {}})
+  })
+  const page = await loadDirectory(server, 'z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB')
+  expect(page.error).toBe('')
+  expect(page.title).toBe('')
+  expect(page.items[0]?.title).toBe('Home')
+})
