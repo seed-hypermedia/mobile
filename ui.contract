@@ -53,5 +53,5 @@ component SectionTitle
       text title role="heading" aria-level=2 font="-exact-title3" font-weight=700 color="-exact-label"
         flex-shrink=1 min-width=0 line-clamp=1 testId=testId
       if link != ""
-        button press=press min-height=44 testId=linkTestId
-          text link font="-exact-subheadline"
+        button press=press min-height=44 aria-label=link testId=linkTestId
+          text link font="-exact-subheadline" font-weight=600 color="brand"
