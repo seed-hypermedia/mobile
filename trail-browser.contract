@@ -97,8 +97,10 @@ component TrailBar
     else
       trailAddress()
   view
-    // Unfilled, so iOS runs the page under it with the system bar material and scroll edge effect.
-    column padding="6px 8px 2px 8px" gap=2
+    // Unfilled, so iOS runs the page under it with the system bar material and scroll edge effect. Padded 10 so the
+    // identity mark (32 in a 44 button) starts on the 16-point margin; row 2 spreads edge to edge so Back sits under
+    // the identity button and Ask under Tabs.
+    column padding="6px 10px 2px 10px" gap=2
       if trailError != ""
         text trailError role="alert" padding=4 testId=(active ? "trail-error" : "")
       if trailStoreFailed
@@ -157,7 +159,7 @@ component TrailBar
       if not trailCompact
         row role="group"
           aria-label="Browser navigation"
-          justify-content="space-around"
+          justify-content="space-between"
           button press=trailStep("back", trail.selected) aria-label="Back"
             disabled=(trailBusy or not trail.canBack)
             min-width=44 min-height=44 testId=(active ? "trail-back" : "")
@@ -200,6 +202,10 @@ component TrailTabsScreen
         button id="back" press=close
           text "Done"
         text "Tabs" role="heading" aria-level=2
+        // New tab is the sheet's one action, in the bar as Safari has it.
+        button press=trailStep("new-tab", trail.selected) disabled=(trailBusy or trail.tabs.length >= 8) aria-label="New tab"
+          testId=(active ? "trail-new" : "")
+          image "symbol:add"
       scroll id=`tabs-${eid}` flex=1 min-height=0
         column padding=16 gap=16
           if trailError != ""
@@ -236,12 +242,7 @@ component TrailTabsScreen
                   display="flex" align-items="center" justify-content="center"
                   testId=(active ? `trail-close-${t.id}` : "")
                   image "symbol:close" width=14 height=14 color="-exact-secondary-label"
-          row gap=12 flex-wrap="wrap"
-            button press=trailStep("new-tab", trail.selected) disabled=(trailBusy or trail.tabs.length >= 8) buttonStyle="bordered" min-height=44 flex=1
-              testId=(active ? "trail-new" : "")
-              image "symbol:add"
-              text "New tab"
-            if trail.canUndo
-              button press=trailStep("undo-close", trail.selected) disabled=trailBusy buttonStyle="bordered" min-height=44 flex=1
-                testId=(active ? "trail-undo" : "")
-                text "Reopen closed tab"
+          if trail.canUndo
+            button press=trailStep("undo-close", trail.selected) disabled=trailBusy min-height=44 align-self="flex-start"
+              testId=(active ? "trail-undo" : "")
+              text "Reopen closed tab"

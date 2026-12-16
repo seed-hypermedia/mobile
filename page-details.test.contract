@@ -4,7 +4,7 @@
 test "details: a pinned Seed page says Signed, its host and its version in the pill"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
   tap "site-url-open"
@@ -18,7 +18,7 @@ test "details: a pinned Seed page says Signed, its host and its version in the p
 test "details: the pill opens Page details with signer, exact address, version and actions"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
   tap "site-url-open"
@@ -54,7 +54,7 @@ test "details: the pill opens Page details with signer, exact address, version a
 test "details: a version in the history strip opens that exact version"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
   tap "site-url-open"
@@ -76,7 +76,7 @@ test "details: a version in the history strip opens that exact version"
 test "details: Bookmark in Page details saves the exact version's address"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
   tap "site-url-open"
@@ -96,7 +96,7 @@ test "details: Bookmark in Page details saves the exact version's address"
 test "details: with no identity, Ask closes Page details and opens Agents"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/protocol/documents"
   tap "site-url-open"
@@ -116,7 +116,7 @@ test "details: with no identity, Ask closes Page details and opens Agents"
 test "details: a web page shows its origin, connection and not signed, and nothing it cannot prove" on ios
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4790/activity/hm/api/config"
   tap "site-url-browse"
@@ -164,7 +164,7 @@ test "details: a pinned text range keeps its selector in the address and in the 
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture?v=bafyreihz35ovqpimzth2l2pbqzclhnvlvsqsnia2ntedawqsmutyi6b2su#wanted[9:14]"
   tap "site-url-open"
@@ -193,7 +193,7 @@ test "details: a latest block link shows its version and block, and Pin keeps th
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture#wanted"
   tap "site-url-open"
@@ -222,7 +222,7 @@ test "details: Pin version replaces an encoded version key and the copied link r
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture?%76=bafyreihz35ovqpimzth2l2pbqzclhnvlvsqsnia2ntedawqsmutyi6b2su#wanted[9:14]"
   tap "site-url-open"
@@ -256,7 +256,7 @@ test "details: an HTTP gateway link keeps its range in the address and the pinne
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4790/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture?v=bafyreihz35ovqpimzth2l2pbqzclhnvlvsqsnia2ntedawqsmutyi6b2su#wanted[9:14]"
   tap "site-url-open"
@@ -291,7 +291,7 @@ test "details: App Pages shows its view address and offers no Pin version"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-app/:app/pages"
   tap "site-url-open"
@@ -319,7 +319,7 @@ test "details: a page that failed to load says Couldn't load, not Signed"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture?v=bafyreiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#wanted[0:6]"
   tap "site-url-open"
@@ -349,7 +349,7 @@ test "details: an encoded App Pages view offers no Pin version either"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-app/%3Aapp/pages"
   tap "site-url-open"
@@ -376,7 +376,7 @@ test "details: a v-and-l address shows the latest version it loaded"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture?v=bafyreihz35ovqpimzth2l2pbqzclhnvlvsqsnia2ntedawqsmutyi6b2su&l#wanted"
   tap "site-url-open"
@@ -393,7 +393,7 @@ test "details: a v-and-l address shows the latest version it loaded"
 test "details: a web page that failed to load shows its requested address as not loaded and offers no Share" on ios
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://127.0.0.1:1/never"
   tap "site-url-browse"
@@ -415,7 +415,7 @@ test "details: a web page that failed to load shows its requested address as not
 test "details: a web page whose frame has reported nothing is not described as loaded" on web
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4790/activity/hm/api/config"
   tap "site-url-browse"
@@ -436,7 +436,7 @@ test "details: a web page whose frame has reported nothing is not described as l
 test "details: a followed link that fails is shown as the not-loaded request, not the previous page" on ios
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4790/web-fixture/link-fails"
   tap "site-url-browse"
@@ -468,7 +468,7 @@ test "details: a moved range pins the destination with its range, and the copied
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/moved-fixture#wanted[0:5]"
   tap "site-url-open"

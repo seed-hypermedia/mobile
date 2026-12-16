@@ -11,7 +11,7 @@ test "Start lists a changed bookmark, says what changed, and clears it once open
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture"
   tap "site-url-open"
@@ -60,7 +60,7 @@ test "A changed bookmark opened from Search and go is cleared once read"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture"
   tap "site-url-open"

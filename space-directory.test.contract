@@ -13,7 +13,7 @@ test "find a collection, agent and app alongside documents in the current space"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkpjsgA1Dy1iAAgJ3wdthseA2iWdiryFW3FKAY4JemirkW/mobile"
   tap "site-url-open"

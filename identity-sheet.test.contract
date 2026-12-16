@@ -32,7 +32,7 @@ test "identity sheet: switching to No identity makes the browser read only witho
   expect tree missing "me-none-current"
   tap "me-done"
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/protocol/documents"
   tap "site-url-open"
@@ -55,7 +55,7 @@ test "identity sheet: switching to No identity makes the browser read only witho
 test "identity sheet: Inbox and Agents open from it, and Done goes back to the page"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/protocol/documents"
   tap "site-url-open"

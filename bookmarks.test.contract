@@ -22,7 +22,7 @@ test "examples are labelled, filtered and removed persistently without saving th
 test "Page details and star share the saved document, list open joins the browser trail"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/protocol/documents"
   tap "site-url-open"

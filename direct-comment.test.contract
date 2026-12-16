@@ -10,7 +10,7 @@ test "direct comment: an encoded root pin selects the historical body and opens 
   tap "me-done"
   clock settle
   request POST "/read15/start" { }
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4792/hm/z6MkpjsgA1Dy1iAAgJ3wdthseA2iWdiryFW3FKAY4JemirkW/z6ABmKhdwALusN?%76=%62afyreibaioatetxhyzrrjvhfln4f7ryzksfug3kz7xmhdfnxfugepadvoq"
   tap "site-url-open"
@@ -42,7 +42,7 @@ test "direct comment: an encoded reply pin selects the reply and its cited root,
   tap "me-done"
   clock settle
   request POST "/read15/start" { }
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4792/hm/z6MkpjsgA1Dy1iAAgJ3wdthseA2iWdiryFW3FKAY4JemirkW/z6ABmTkV6Yx2pH?%76=%62afyreibdz7edxvixu4ilkrtcy6zdjux3mvtxxo4dcvvb4tcmn6tmugw6ry&label=café%20雪"
   tap "site-url-open"

@@ -492,7 +492,7 @@ test "ask: Page details shows the exact pinned page and the destination, and sen
   tap "agents-done"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
   tap "site-url-open"
@@ -537,7 +537,7 @@ test "ask: removing the page context sends the question alone"
   tap "agents-done"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
   tap "site-url-open"
@@ -566,7 +566,7 @@ test "ask: the agent chosen last is offered first next time, for this identity a
   tap "agents-done"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
   tap "site-url-open"
@@ -603,7 +603,7 @@ test "ask: a reply for a draft the person left does not touch the newer draft"
   tap "agents-done"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
   tap "site-url-open"
@@ -641,7 +641,7 @@ test "ask: a failed first send recovers in place with its text, agent and page, 
   tap "agents-done"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
   tap "site-url-open"
@@ -680,7 +680,7 @@ test "ask: a web page attaches only its origin and path" on ios
   tap "agents-done"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4790/activity/hm/api/config?token=secret#frag"
   tap "site-url-browse"
@@ -710,7 +710,7 @@ test "ask: after a followed link fails, Ask attaches nothing about the web page"
   tap "agents-done"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4790/web-fixture/link-fails"
   tap "site-url-browse"
@@ -743,7 +743,7 @@ test "ask: a page opened through a Seed gateway attaches its escaped path and en
   tap "agents-done"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://localhost:4790/hm/z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53/prices%2525#section%5B2%3A9%5D"
   tap "site-url-open"
@@ -772,7 +772,7 @@ test "ask: query fields outside the publication reference are not sent"
   tap "agents-done"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://localhost:4790/hm/z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53/prices%2525?token=placeholder#section"
   tap "site-url-open"
@@ -822,7 +822,7 @@ test "Open source on a tool row closes Agents and opens the exact source in the 
   tap "agents-done"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
   tap "site-url-open"

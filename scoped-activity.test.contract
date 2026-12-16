@@ -9,7 +9,7 @@ test "signed-out activity separates the space and its exact home and reopens bot
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53"
   tap "site-url-open"
@@ -73,7 +73,7 @@ test "retry the public document feed, then open the thread and exact citing bloc
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-discussion"
   tap "site-url-open"
@@ -130,7 +130,7 @@ test "a citation opened from Activity bookmarks its exact block and reopens it"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-discussion"
   tap "site-url-open"

@@ -26,7 +26,7 @@ test "App Settings publishes declarations and updates Home only after Save"
   expect state currentAccount == "z6MkuAE3yZYpN1dg2rYdPQq4DLPiZowqcSVGwYGh3mHExUoM"
   tap "me-done"
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkuAE3yZYpN1dg2rYdPQq4DLPiZowqcSVGwYGh3mHExUoM/settings-app"
   tap "site-url-open"
@@ -100,7 +100,7 @@ test "App Settings validates field names and separates Cancel, Keep editing and 
   expect state currentAccount == "z6MkuAE3yZYpN1dg2rYdPQq4DLPiZowqcSVGwYGh3mHExUoM"
   tap "me-done"
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkuAE3yZYpN1dg2rYdPQq4DLPiZowqcSVGwYGh3mHExUoM/settings-app"
   tap "site-url-open"
@@ -177,7 +177,7 @@ test "App Settings keeps the draft on publish failure and Retry sends it"
   expect state currentAccount == "z6MkuAE3yZYpN1dg2rYdPQq4DLPiZowqcSVGwYGh3mHExUoM"
   tap "me-done"
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkuAE3yZYpN1dg2rYdPQq4DLPiZowqcSVGwYGh3mHExUoM/settings-app"
   tap "site-url-open"
@@ -220,7 +220,7 @@ test "An unsigned reader can see App Settings but cannot edit"
   clock settle
   tap "me-done"
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkuAE3yZYpN1dg2rYdPQq4DLPiZowqcSVGwYGh3mHExUoM/settings-app"
   tap "site-url-open"
@@ -257,7 +257,7 @@ test "App Settings does not turn an unreadable schema into an empty draft"
   request POST "/app-settings-fixture/fault" {"schema":true} expect 200
   tap "me-done"
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkuAE3yZYpN1dg2rYdPQq4DLPiZowqcSVGwYGh3mHExUoM/settings-app"
   tap "site-url-open"
@@ -303,7 +303,7 @@ test "App Settings refreshes an acknowledged Save without publishing again"
   expect state currentAccount == "z6MkuAE3yZYpN1dg2rYdPQq4DLPiZowqcSVGwYGh3mHExUoM"
   tap "me-done"
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkuAE3yZYpN1dg2rYdPQq4DLPiZowqcSVGwYGh3mHExUoM/settings-app"
   tap "site-url-open"

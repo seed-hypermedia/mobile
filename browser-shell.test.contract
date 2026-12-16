@@ -13,12 +13,14 @@ test "shell: a new tab shows the empty address pill, the tab count and no Share"
   expect disabled "trail-share"
   expect tree has "trail-ask"
   expect state trail.tabs.length == 2
-  expect text "start-greeting" == "Reading without an identity"
+  // Start does not repeat the toolbar: no second identity button or search field.
+  expect tree missing "start-identity"
+  expect tree missing "open-site"
 
 test "shell: a Seed page puts its title, Signed, its host and version in the pill and enables Share"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
   tap "site-url-open"
@@ -34,7 +36,7 @@ test "shell: a Seed page puts its title, Signed, its host and version in the pil
 test "shell: the identity button opens the Identity sheet and Done returns to the same page"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/protocol/documents"
   tap "site-url-open"
@@ -73,7 +75,7 @@ test "shell: the new tab's bell opens the Inbox and Ask opens Agents, Done retur
 test "shell: row 2 folds while a Seed page scrolls down and returns on a scroll up"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/protocol/documents"
   tap "site-url-open"
@@ -99,14 +101,14 @@ test "shell: Bookmark sits in row 2, disabled on Start, and saves the Seed page 
   clock data
   clock settle
   expect disabled "trail-bookmark"
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/protocol/documents"
   tap "site-url-open"
   clock data
   clock settle
   expect text "doc-title" == "Documents"
-  expect tree missing "open-site"
+  expect tree missing "start-title"
   expect text "doc-site" == "Hypermedia"
   expect tree has "open-directory"
   expect enabled "bookmark-star"
@@ -119,7 +121,7 @@ test "shell: Bookmark sits in row 2, disabled on Start, and saves the Seed page 
 test "shell: a page that failed to load never says Signed"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/no-such-page-xyz"
   tap "site-url-open"
@@ -133,7 +135,7 @@ test "shell: a page that failed to load never says Signed"
 test "shell: a tap on the folded pill brings row 2 back before opening Page details"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/protocol/documents"
   tap "site-url-open"
@@ -154,7 +156,7 @@ test "shell: a tap on the folded pill brings row 2 back before opening Page deta
 test "shell: a web page has no top bar, says once per site that it cannot see your identity, and remembers a dismissal"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4790/activity/hm/api/config"
   tap "site-url-browse"
@@ -193,16 +195,16 @@ test "start: open tabs list the other tabs, and tapping one switches to it"
   expect text "start-tabs-all" == "All 2"
   expect state trail.tabs.length == 2
 
-test "start: the identity and greeting open the Identity sheet, and the field opens Search and go"
+test "start: the toolbar's identity opens the Identity sheet, and its address pill opens Search and go"
   clock data
   clock settle
   expect tree has "start-title"
   expect tree missing "start-tabs"
-  tap "start-identity"
+  tap "trail-identity"
   clock settle
   expect tree has "me-none-current"
   tap "me-done"
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   expect tree has "site-url"

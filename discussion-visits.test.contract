@@ -19,7 +19,7 @@ test "discussion: a different read gateway cannot post or silently use the confi
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://localhost:4790/hm/z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-discussion"
   tap "site-url-open"
@@ -60,7 +60,7 @@ test "discussion: a fresh nested bookmark ignores past empty selections but rest
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-discussion"
   tap "site-url-open"
@@ -118,7 +118,7 @@ test "discussion: a listed thread stays readable if the gateway disconnects befo
   clock settle
   tap "me-done"
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-discussion"
   tap "site-url-open"

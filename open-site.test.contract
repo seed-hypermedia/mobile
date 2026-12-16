@@ -1,7 +1,7 @@
 test "open a typed Seed site URL in the native reader and return"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   expect tree has "site-url"
   type "site-url" "https://hyper.media/protocol/documents"
@@ -20,7 +20,7 @@ test "open a typed Seed site URL in the native reader and return"
 test "invalid URL stays editable; cancel returns to Start"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://not a url"
   tap "site-url-open"
@@ -37,7 +37,7 @@ test "invalid URL stays editable; cancel returns to Start"
 test "failed site loading exposes retry and never substitutes the default home"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://unreachable-typed.test"
   tap "site-url-open"
@@ -60,7 +60,7 @@ test "failed site loading exposes retry and never substitutes the default home"
 test "a submitted revision cannot apply to an edited or reopened form with identical text"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://bad address"
   tap "site-url-open"
@@ -75,7 +75,7 @@ test "a submitted revision cannot apply to an edited or reopened form with ident
   expect state readSiteReplyCurrent == true
   tap "open-site-cancel"
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://bad address"
   expect state readSiteReplyCurrent == false

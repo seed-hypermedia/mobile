@@ -1,7 +1,7 @@
 test "a signed-out profile opens its public lists at the requested gateway and Back restores the selected segment"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://localhost:4790/hm/z6MktvG6kqNn52qjFnQNpZp731QrrY5hhKHLNu238b7QzaPK/:followers"
   tap "site-url-open"
@@ -71,7 +71,7 @@ test "document profile links inherit the gateway and the selected list bookmark 
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://localhost:4790/hm/z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53/profile-list-link"
   tap "site-url-open"
@@ -110,7 +110,7 @@ test "a public list failure does not look empty and Retry reloads only the selec
   clock settle
   clock data
   request POST "http://127.0.0.1:4790/contacts-fixture/fail-followers-once" as fixture
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://localhost:4790/hm/z6MktvG6kqNn52qjFnQNpZp731QrrY5hhKHLNu238b7QzaPK/:followers"
   tap "site-url-open"
