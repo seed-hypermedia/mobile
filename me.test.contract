@@ -7,6 +7,11 @@ test "me: empty state offers create and import"
   expect tree has "me-create"
   expect tree has "me-import"
   expect text "me-server-host" == "hyper.media"
+  // No identity is selected, and none is stored: the vault is empty too.
+  tap "me-vault"
+  clock settle
+  clock data
+  expect tree has "vault-empty"
 
 test "me: create shows 12 words, needs the confirmation, then is listed and current"
   tap "trail-identity"
@@ -131,6 +136,11 @@ test "me: identity detail exports the key file after asking, and removes"
   clock data
   clock settle
   expect tree has "me-none-current"
+  // The removed identity is gone, not just unselected: the vault holds none.
+  tap "me-vault"
+  clock settle
+  clock data
+  expect tree has "vault-empty"
 
 test "me: the chosen server persists across a relaunch"
   tap "trail-identity"
