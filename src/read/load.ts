@@ -11,6 +11,7 @@ import {
 } from './bookmarks'
 import {hmAddressOf, parseSeedAddress, planSeedRead, type Fragment, type ReadPlan, type Version} from './address'
 import {api, queryDocuments, siteConfig} from './client'
+import {loadRevisionHistory, type RevisionRow} from './revision-history'
 import {selectedContact} from './contact-resource'
 import {parseRevisionCid} from './revision-cid'
 import {
@@ -43,11 +44,12 @@ import {
 
 export type {Person} from './markdown'
 type PublicationKind = 'App' | 'Agent'
+const noHistory = {revisionRows: [] as RevisionRow[]}
 const noAttributes = {attributeMode: '', attributeRows: [] as {key: string; value: string}[]}
 const noComment = {commentId: '', commentTarget: '', commentTargetHref: '', commentRows: [] as CommentRow[]}
 const noAppSettings = {appId: '', appPinned: false, appSettings: false}
 const noContact = {contactRows: [] as {key: string; value: string}[]}
-export type DocPage = typeof noComment & typeof noAttributes & typeof noContact & {
+export type DocPage = typeof noComment & typeof noAttributes & typeof noContact & typeof noHistory & {
   publicationKind: PublicationKind | ''
   ref: string
   server: string
@@ -555,7 +557,7 @@ async function buildCommentPage(
     }
   }
   return {
-    ...noAttributes, ...noComment, ...noContact, ...shareFields(link),
+    ...noAttributes, ...noComment, ...noContact, ...noHistory, ...shareFields(link),
     commentId: id, commentTarget: hmUrl(target), commentTargetHref: docHref(`@read:${server}|${hmUrl(target)}`),
     commentRows: rows, ref: requested, server, uid: '', path: '',
     title: comment.replyParent || comment.threadRoot ? 'Reply' : 'Comment', summary: plainText(comment.content), icon: '', error: '',
@@ -590,6 +592,18 @@ async function buildPage(server: string, requested: string, link: string | undef
       return buildCommentPage(server, requested, link, await fetchResource(server, id, pin), id, target.version,
         fragment, refOf(plan.uid, target.path))
     }
+    if (target.kind === 'view' && target.view.name === 'activity' && target.view.placement === 'path' &&
+        target.view.args[0] === 'versions' && target.version.kind === 'pinned' && plan.address.rawFragment === null &&
+        plan.address.query.every(({key}) => key === 'v')) {
+      const pin = target.version.value
+      const revisionRows = await loadRevisionHistory(server, plan.uid, target.path, pin)
+      return {
+        ...noAttributes, ...noComment, ...noContact, ...noAppSettings, ref: requested, server, uid: plan.uid, path: target.path.join('/'),
+        title: 'Revision history', summary: '', icon: '', error: '', authors: [], date: '', at: 0, blocks: [], children: [],
+        dirHref: '', bookmarkUrl: '', version: pin, revisionRows, ...shareFields(link),
+        publicationKind: '', appPages: false, unlistedPages: [], siteName: '', siteIcon: '', exactUrl: link,
+      }
+    }
     appPages = target.kind === 'view' && target.view.name === 'app' && target.view.args[0] === 'pages' &&
       target.version.kind === 'latest' && !fragment
     appSettings = target.kind === 'view' && target.view.name === 'app' && target.view.args.length === 1 && target.view.args[0] === 'settings' && !fragment
@@ -613,7 +627,7 @@ async function buildPage(server: string, requested: string, link: string | undef
         const contact = selectedContact(resource, plan.uid, target.path[0]!, version)
         // A contact is not a document: no uid/path for document-only loaders and no list or metadata lookups.
         return {
-          ...noAttributes, ...noComment, ...contact, ...shareFields(link), ref: requested, server, uid: '', path: '',
+          ...noAttributes, ...noComment, ...noHistory, ...contact, ...shareFields(link), ref: requested, server, uid: '', path: '',
           summary: '', icon: '', error: '', authors: [], date: '', at: 0, blocks: [], children: [], dirHref: '', bookmarkUrl: '',
           ...noAppSettings, publicationKind: '', appPages: false, unlistedPages: [], siteName: '', siteIcon: '', exactUrl: hmAddressOf(plan.uid, plan.address),
         }
@@ -647,7 +661,7 @@ async function buildPage(server: string, requested: string, link: string | undef
       key, value: typeof value === 'string' ? value : JSON.stringify(value),
     }))
     return {
-      ...noComment, ...noContact, siteName: '', siteIcon: '', exactUrl, ref: requested, server, uid, path: path.join('/'), title: 'Attributes', summary: '', icon: '', error: '',
+      ...noComment, ...noContact, ...noHistory, siteName: '', siteIcon: '', exactUrl, ref: requested, server, uid, path: path.join('/'), title: 'Attributes', summary: '', icon: '', error: '',
       authors: [], date: '', at: 0, blocks: [], children: [], dirHref: '', bookmarkUrl: '', attributeMode, attributeRows,
       version: typeof doc.version === 'string' ? doc.version : '', shareUrl: link!, shareAsUrl: false,
       ...noAppSettings, publicationKind: '', appPages: false, unlistedPages: [],
@@ -658,7 +672,7 @@ async function buildPage(server: string, requested: string, link: string | undef
     const {listed, unlisted} = await loadAppPages(server, uid, path, allContent)
     const name = titleOf(doc.metadata, path, uid)
     return {
-      ...noAttributes, ...noComment, ...noContact, ref: requested, server, uid, path: path.join('/'), title: `${name} · Pages`, summary: '',
+      ...noAttributes, ...noComment, ...noContact, ...noHistory, ref: requested, server, uid, path: path.join('/'), title: `${name} · Pages`, summary: '',
       icon: mediaUrl(server, doc.metadata?.icon, 'S'), error: '', authors: [], date: '', at: dateMs(doc.updateTime),
       blocks: [], children: listed, dirHref: '', version: typeof doc.version === 'string' ? doc.version : '',
       bookmarkUrl: canonicalBookmarkUrl(link!, {origin: server, uid}) ?? '', ...shareFields(link!),
@@ -737,7 +751,7 @@ async function buildPage(server: string, requested: string, link: string | undef
     ? canonicalBookmarkUrl(link, {origin: server, uid: parseRef(requestedRef).uid})
     : canonicalBookmarkUrl(hmUrl(requestedRef))
   return {
-    ...noAttributes, ...noComment, ...noContact,
+    ...noAttributes, ...noComment, ...noContact, ...noHistory,
     publicationKind: publicationKind(doc.metadata?.type),
     ref: requested,
     server,
@@ -842,6 +856,7 @@ function shareFields(shareUrl: string) {
   return {shareUrl, shareAsUrl}
 }
 
+
 function failedPage(server: string, ref: string, link: string | undefined, e: unknown): DocPage {
   const address = link === undefined ? null : parseSeedAddress(link)
   if (address && address.kind !== 'invalid') {
@@ -850,7 +865,7 @@ function failedPage(server: string, ref: string, link: string | undefined, e: un
   }
   const {uid, path} = link === undefined ? parseRef(ref) : {uid: '', path: [] as string[]}
   return {
-    ...noAttributes, ...noComment, ...noContact,
+    ...noAttributes, ...noComment, ...noContact, ...noHistory,
     publicationKind: '',
     ref,
     server,
