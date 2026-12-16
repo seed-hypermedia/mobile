@@ -3,7 +3,7 @@
 test "me: empty state offers create and import"
   tap "trail-identity"
   clock settle
-  expect tree has "me-empty"
+  expect tree has "me-none-current"
   expect tree has "me-create"
   expect tree has "me-import"
   expect text "me-server-host" == "hyper.media"
@@ -24,7 +24,7 @@ test "me: create shows 12 words, needs the confirmation, then is listed and curr
   clock data
   clock settle
   expect text "me-current-name" == "phone"
-  expect tree missing "me-empty"
+  expect tree missing "me-none-current"
   // Identity is a sheet over the browser: close it first, so the web (which reloads its URL) and iOS (which
   // relaunches at Start) both come back to Start, and reopen it from the toolbar.
   tap "me-done"
@@ -130,7 +130,7 @@ test "me: identity detail exports the key file after asking, and removes"
   tap "me-identity-remove-confirm"
   clock data
   clock settle
-  expect tree has "me-empty"
+  expect tree has "me-none-current"
 
 test "me: the chosen server persists across a relaunch"
   tap "trail-identity"
