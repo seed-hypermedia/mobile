@@ -153,7 +153,8 @@ component PageDetailsScreen
               else if isRecord
                 text `${isContact ? "Contact" : "Public comment"} · ${host}` font="-exact-footnote" color="-exact-secondary-label" testId=pdTid(active, "details-proof")
               else
-                text (failed ? `Couldn’t load · ${host}` : (uid == "" ? `Loading · ${host}` : (ready and details.number > 0 ? `Signed · ${host} · v${details.number}` : `Signed · ${host}`))) font="-exact-footnote"
+                // The version is the Version row's; this line says only who vouches for the page and where.
+                text (failed ? `Couldn’t load · ${host}` : (uid == "" ? `Loading · ${host}` : `Signed · ${host}`)) font="-exact-footnote"
                   color=(failed or uid == "" ? "-exact-secondary-label" : "brand")
                   testId=pdTid(active, "details-proof")
         if kind == "web"
@@ -220,10 +221,8 @@ component PageDetailsScreen
                 button "Try again" press=retry min-height=44 testId=pdTid(active, "details-retry")
           if ready and details.history.length > 0
             section
-              text "History" role="heading"
-                aria-level=3
-                font="-exact-footnote"
-                color="-exact-secondary-label"
+              header
+                text "History"
               row gap=8 overflow-x="auto" testId=pdTid(active, "details-history")
                 for h in details.history key = h.id
                   button press=openVersion(`${details.pageUrl}?v=${h.id}`)

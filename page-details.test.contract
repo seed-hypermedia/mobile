@@ -28,7 +28,8 @@ test "details: the pill opens Page details with signer, exact address, version a
   tap "trail-address"
   clock settle
   expect text "details-title" == "Documents"
-  expect text "details-proof" == "Signed · hyper.media · v4"
+  // The version shows once, in the Version row, not again in the summary line.
+  expect text "details-proof" == "Signed · hyper.media"
   expect text "details-address" == "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/protocol/documents?v=bafyreidkg762nwgm4dca7pqfn3qyvyvpurr4mmh6wbzlmzinip3vx6gtmq"
   expect state readDetails.signerUid == "z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB"
   expect state readDetails.number == 4
