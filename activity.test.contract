@@ -36,6 +36,9 @@ test "activity: grouped days, unread dots, mark all read and push a document"
   clock settle
   expect text "activity-day-2026-01-01" == "Today"
   expect text "activity-day-2025-12-31" == "Yesterday"
+  // A row under a day header gives its time, not the day again.
+  expect text "activity-time-today" == "11:00 AM"
+  expect text "activity-time-yesterday" == "12:00 PM"
   expect text "activity-unread-count" == "2 unread"
   expect tree has "activity-unread-today"
   expect tree missing "activity-unread-earlier"
