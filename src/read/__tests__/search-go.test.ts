@@ -54,15 +54,15 @@ test('a schemeless address, single-label hosts included, is searched only as a b
   }
 })
 
-test('results read as Document, Profile or Comment with their place, whole titles, no duplicates', () => {
+test('results name only Profile and Comment, then their place, whole titles, no duplicates', () => {
   expect(searchHits(entities)).toEqual([
     {
       kind: 'Doc',
       url: `hm://${site}/mobile/design/seed-browser`,
       title: 'Seed Browser — the redesign direction',
-      detail: 'Document · Ion › Design',
+      detail: 'Ion › Design',
     },
-    {kind: 'Doc', url: `hm://${site}/ion/work`, title: 'Work', detail: 'Document · Ion › Ion — Seed Agent'},
+    {kind: 'Doc', url: `hm://${site}/ion/work`, title: 'Work', detail: 'Ion › Ion — Seed Agent'},
     {kind: 'Person', url: `hm://${site}`, title: 'Ion', detail: 'Profile'},
     {kind: 'Comment', url: `hm://${site}/ion/work`, title: 'Looks good', detail: 'Comment · Ion'},
   ])

@@ -101,8 +101,6 @@ component SearchGoScreen
             enterkeyhint="go"
             aria-label="Search or enter address"
             testId=sgTid(active, "site-url")
-          footer
-            text (text == "" ? "Paste a Seed or web link to open it exactly, or type to search your bookmarks and the Seed network, or to ask an agent." : "")
         if error != ""
           section
             text error role="alert" color="-exact-system-red" testId=sgTid(active, "site-url-error")
@@ -153,8 +151,6 @@ component SearchGoScreen
           section testId=sgTid(active, "search-network")
             header
               text "Seed network"
-            button press=explore(text) disabled=busy min-height=44 testId=sgTid(active, "search-explore")
-              text "See all results"
             if result.query != draft or loading
               text "Searching…" role="status"
                 color="-exact-secondary-label"
@@ -170,12 +166,16 @@ component SearchGoScreen
               for h, i in result.hits key = `${h.kind}|${h.url}|${h.title}`
                 button press=openHit(h.url)
                   min-height=44
-                  aria-label=`${h.title}, ${h.detail}`
+                  aria-label=(h.detail == "" ? h.title : `${h.title}, ${h.detail}`)
                   testId=sgTid(active, `search-hit-${i}`)
-                  image sgIcon(h.kind) color="brand" aria-hidden=true
+                  image sgIcon(h.kind) color="-exact-secondary-label" aria-hidden=true
                   column flex=1 min-width=0 gap=2
                     text h.title font="-exact-body" testId=sgTid(active, `search-hit-${i}-title`)
-                    text h.detail font="-exact-footnote" color="-exact-secondary-label"
+                    if h.detail != ""
+                      text h.detail font="-exact-footnote" color="-exact-secondary-label"
+            // After the results it widens, as a list's last row.
+            button press=explore(text) disabled=busy min-height=44 testId=sgTid(active, "search-explore")
+              text "See all results"
         if text == "" or kind == "words"
           section
             button press=openPeople("all", text) min-height=44 testId=sgTid(active, "search-people")
