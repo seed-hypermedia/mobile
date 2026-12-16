@@ -680,6 +680,9 @@ component DirectoryScreen
   derive q = query.trim().toLowerCase()
   derive mine = dir.uid == uid and dir.server == server and dir.query == q
   derive rows = dir.items
+  // What the sheet is called, and so what a bookmark of it is called: the space's name, else "Directory" (never its
+  // address or id, which a bookmark with no title would show).
+  derive dirLabel = mine and dir.title != "" ? dir.title : "Directory"
   // Opening a listing reads its publication; interactive apps/agents need a separate, origin-bound host.
   action pick(it: DirItem)
     open(it.href)
@@ -688,9 +691,9 @@ component DirectoryScreen
       header display="flex" align-items="center"
         button id="back" press=close aria-label="Close" testId=tid(active, "directory-close")
           image "symbol:close"
-        text (mine and dir.title != "" ? dir.title : "Directory") role="heading" aria-level=2 flex=1 testId=tid(active, "directory-title")
+        text dirLabel role="heading" aria-level=2 flex=1 testId=tid(active, "directory-title")
         if savedAddress != "" and mine and not loading and dir.error == ""
-          button press=toggleBookmark(savedAddress, dir.title, "", -1, 0) aria-label=(savedUrls.includes(savedAddress) ? "Remove bookmark" : "Bookmark") testId=tid(active, "directory-view-star")
+          button press=toggleBookmark(savedAddress, dirLabel, "", -1, 0) aria-label=(savedUrls.includes(savedAddress) ? "Remove bookmark" : "Bookmark") testId=tid(active, "directory-view-star")
             image (savedUrls.includes(savedAddress) ? "symbol:star-fill" : "symbol:star")
       row padding="8px 16px"
         input type="search" value=query input=search placeholder="Search this space" aria-label="Search this space" flex=1 min-width=0 testId=tid(active, "directory-search")
@@ -711,7 +714,9 @@ component DirectoryScreen
                 if q == "" and it.depth > 0
                   column width=(it.depth * 16) flex-shrink=0 aria-hidden=true
                 text it.title flex=1 min-width=0 color="-exact-label" testId=tid(active, `dir-title-${i}`)
-                text it.kind font="-exact-footnote" color="-exact-secondary-label" testId=tid(active, `dir-kind-${i}`)
+                // Most rows are documents: name only the other kinds (App, Agent, Collection), not "Document" on every row.
+                if it.kind != "Document"
+                  text it.kind font="-exact-footnote" color="-exact-secondary-label" testId=tid(active, `dir-kind-${i}`)
                 if it.id == current
                   image "symbol:checkmark" color="brand" aria-label="Current document"
             if loading and rows.length > 0

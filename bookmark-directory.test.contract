@@ -9,6 +9,8 @@ test "a directory bookmark reopens the native directory and can be removed"
   clock data
   expect tree has "directory-title"
   expect tree missing "doc-title"
+  // This space has no name on hyper.media, so the sheet and its bookmark are both called Directory, never by address.
+  expect text "directory-title" == "Directory"
   tap "directory-view-star"
   clock data
   back
@@ -16,6 +18,7 @@ test "a directory bookmark reopens the native directory and can be removed"
   tap "bookmarks-all"
   clock settle
   expect tree missing "bookmark-row-0-example"
+  expect text "bookmark-row-0-title" == "Directory"
   tap "bookmark-row-0"
   clock settle
   clock data

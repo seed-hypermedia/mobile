@@ -1014,7 +1014,8 @@ export async function loadDirectory(server: string, uid: string, query = '', cur
     return listing.page = {
       ...base,
       next: res.nextPageToken ?? '',
-      title: meta.name || shortId(uid),
+      // A space with no name reads "Directory" (the sheet's fallback), never its id as the title.
+      title: meta.name || '',
       items: query ? items.filter((i) => i.title.toLowerCase().includes(query)) : items,
     }
   } catch (e) {
