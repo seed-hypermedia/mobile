@@ -280,7 +280,7 @@ component AgentsScreen
               text server overflow-wrap="break-word" font="-exact-subheadline"
               if account != ""
                 text (loading ? "Connecting…" : data.health) color="-exact-secondary-label"
-                  font="-exact-footnote"
+                  font="-exact-footnote" testId="agents-server-status"
             image "symbol:forward-chevron" color="-exact-secondary-label"
           if account != ""
             button press=follow("/providers") testId="agents-providers"
