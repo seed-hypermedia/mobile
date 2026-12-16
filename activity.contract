@@ -109,7 +109,8 @@ component ActivityScreen
                     row gap=12 align-items="center" padding-top=4 padding-bottom=4
                       Avatar(name=item.author, url=item.avatar, size=32)
                       column flex=1 min-width=0 gap=2
-                        text font="-exact-body" color="-exact-secondary-label" line-clamp=3
+                        // Never clamped: at the largest text sizes a long name must not push the title out of sight.
+                        text font="-exact-body" color="-exact-secondary-label"
                           text `${item.label} `
                           text item.title font-weight=600 color="-exact-label"
                         // The day is the section's header; the row gives only its time.
