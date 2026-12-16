@@ -12,7 +12,7 @@ test "the site home loads with its title and blocks"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53"
   tap "site-url-open"
@@ -321,7 +321,7 @@ test "a table reads as cells, not its pipe source"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkiuuZ37z7NE6RKUMCUHVV3sVLw4A8s5ZUZwuEgMvZED53/long-text"
   tap "site-url-open"

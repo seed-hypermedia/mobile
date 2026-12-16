@@ -1,4 +1,4 @@
-use Avatar from "./ui.contract"
+use Avatar, SectionTitle from "./ui.contract"
 use EmptyState from "exact:content"
 
 // Presentation data only; never persist this shape. Counts and their spoken breakdown
@@ -140,27 +140,6 @@ component BookmarksEmpty
 
 // Start's section heading (seed-browser.md prototype): small capitals in the secondary label, and an optional
 // trailing link ("See all", "All 3").
-component StartHeading
-  props
-    title: string
-    link: string
-    press: action
-    testId: string
-    linkTestId: string
-  view
-    row align-items="center" justify-content="space-between" gap=8 min-height=32
-      text title role="heading"
-        aria-level=2
-        font="-exact-footnote"
-        font-weight=600
-        letter-spacing="0.06em"
-        text-transform="uppercase"
-        color="-exact-secondary-label"
-        testId=testId
-      if link != ""
-        button press=press min-height=44 min-width=44 testId=linkTestId
-          text link font="-exact-subheadline" font-weight=600 color="brand"
-
 // Start section; the containing scroll surface owns pull-to-refresh. Input is newest first. The newest eight show
 // as a four-column grid of marks, each with its "N new" count on the corner and its name under it.
 component BookmarksGrid
@@ -175,8 +154,8 @@ component BookmarksGrid
   action aim(url: string)
     aimed = url
   view
-    column gap=8 testId=bmId(active, "bookmarks-grid")
-      StartHeading(title="Bookmarks", link="See all", press=all, testId=bmId(active, "bookmarks-grid-title"), linkTestId=bmId(active, "bookmarks-all"))
+    column testId=bmId(active, "bookmarks-grid")
+      SectionTitle(title="Bookmarks", link="See all", press=all, testId=bmId(active, "bookmarks-grid-title"), linkTestId=bmId(active, "bookmarks-all"))
       if items.length == 0
         text "No bookmarks yet. Tap the star on any page to save it here." font="-exact-subheadline"
           color="-exact-secondary-label"
@@ -192,7 +171,7 @@ component BookmarksGrid
               min-height=44
               display="flex"
               flex-direction="column"
-              align-items="center"
+              align-items="flex-start"
               gap=6
               padding="4px 0"
               aria-label=bmLabel(item)
@@ -211,9 +190,9 @@ component BookmarksGrid
                       color="ink.on-brand"
                       aria-hidden=true
                       testId=bmId(active, `bookmark-tile-${i}-count`)
-              text bmTitle(item) font="-exact-caption1"
+              text bmTitle(item) font="-exact-footnote"
                 color="-exact-label"
-                text-align="center"
+                text-align="start"
                 width="100%"
                 white-space="nowrap"
                 overflow="hidden"
@@ -223,6 +202,7 @@ component BookmarksGrid
                 text "Example" font="-exact-caption1" font-size="min(-exact-caption1, 11px)"
                   color="-exact-secondary-label"
                   margin-top=-4
+                  text-align="start"
                   testId=bmId(active, `bookmark-tile-${i}-example`)
       BookmarkRemoveMenu(
         menuId=`bookmark-grid-menu-${eid}`,
@@ -272,8 +252,6 @@ component BookmarksScreen
     eid: string
     active: bool
     items: BookmarkItem[]
-    // The current identity's name, "" with none: bookmarks are kept per identity, on this device (phase 1).
-    owner: string
     selectedFilter: string
     setFilter: action
     open: action
@@ -299,10 +277,6 @@ component BookmarksScreen
           testId=bmId(active, "bookmarks-back")
           image "symbol:back"
         text "Bookmarks" role="heading" aria-level=1 flex=1 testId=bmId(active, "bookmarks-title")
-      text (owner == "" ? "Saved on this device" : `Saved by ${owner} · on this device`) font="-exact-subheadline"
-        color="-exact-secondary-label"
-        padding="0 16px"
-        testId=bmId(active, "bookmarks-owner")
       // Six filters are more than a segmented control holds (two to five), so they are chips that wrap inside the
       // screen's margins (seed-browser.md, Bookmarks prototype) and never run off its edge.
       row role="group"
@@ -324,7 +298,7 @@ component BookmarksScreen
               font-weight=600
               padding="6px 7px"
               border-radius=16
-              background-color=(selectedFilter == name ? "-exact-label" : "-exact-secondary-background")
+              background-color=(selectedFilter == name ? "-exact-label" : "-exact-secondary-grouped-background")
               color=(selectedFilter == name ? "-exact-background" : "-exact-label")
       list id=`bookmarks-${eid}`
         appearance="auto"

@@ -3,7 +3,7 @@
 test "tabs: previews name each tab's site, New tab opens Start, and a closed tab reopens"
   clock data
   clock settle
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/protocol/documents"
   tap "site-url-open"

@@ -5,7 +5,7 @@ test "two Seed tabs keep the same path at different sites distinct across Back a
   clock data
   clock settle
   request POST "/read15/start" { }
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4791/hm/z6MkpjsgA1Dy1iAAgJ3wdthseA2iWdiryFW3FKAY4JemirkW/mobile"
   tap "site-url-open"
@@ -17,7 +17,7 @@ test "two Seed tabs keep the same path at different sites distinct across Back a
   tap "trail-new"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4792/hm/z6MkpjsgA1Dy1iAAgJ3wdthseA2iWdiryFW3FKAY4JemirkW/mobile"
   tap "site-url-open"

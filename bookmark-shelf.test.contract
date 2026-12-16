@@ -9,7 +9,7 @@ test "Start and All bookmarks show the same visible new-comment count"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture"
   tap "site-url-open"
@@ -42,7 +42,7 @@ test "Opening a changed bookmark clears its count on both shelves"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture"
   tap "site-url-open"
@@ -91,7 +91,7 @@ test "owner switching and relaunch never copy another owner's bookmark"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture"
   tap "site-url-open"
@@ -119,7 +119,7 @@ test "owner switching and relaunch never copy another owner's bookmark"
   clock data
   expect text "bookmark-tile-0-title" == "Seed documentation"
   expect text "bookmark-tile-0-example" == "Example"
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-discussion"
   tap "site-url-open"
@@ -173,7 +173,7 @@ test "a changed Start tile speaks its count, apart from the number on its badge"
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "hm://z6MkfzKMhF9k1oPaQsShWAg8xJzbWf5kaZgn1MkeZvhcAsmB/bookmark-fixture"
   tap "site-url-open"

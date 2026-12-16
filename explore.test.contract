@@ -18,7 +18,7 @@ test "US-READ-23: Explore opens as a browser page from Start and Search and go"
   clock data
   clock settle
   expect tree has "start-title"
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "fixture"
   clock data
@@ -61,7 +61,7 @@ test "US-READ-23: See all results preserves the non-default reader's search orig
   clock settle
   clock data
   expect state server == "http://127.0.0.1:4791"
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4792/hm/z6MkpjsgA1Dy1iAAgJ3wdthseA2iWdiryFW3FKAY4JemirkW/mobile"
   tap "site-url-open"

@@ -12,7 +12,7 @@ test "Search and go sends words and opens quick results on the reader's server, 
   clock settle
   clock data
   expect state server == "http://127.0.0.1:4791"
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "http://127.0.0.1:4792/hm/z6MkpjsgA1Dy1iAAgJ3wdthseA2iWdiryFW3FKAY4JemirkW/mobile"
   tap "site-url-open"

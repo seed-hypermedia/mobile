@@ -22,7 +22,7 @@ test "Activity thread fetch and reply use the configured server, not the covered
   tap "me-done"
   clock settle
   clock data
-  tap "open-site"
+  tap "trail-address"
   clock settle
   type "site-url" "https://hyper.media/protocol/documents"
   tap "site-url-open"
