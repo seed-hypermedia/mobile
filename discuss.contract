@@ -115,10 +115,9 @@ component DiscussSection
   derive ref = (path == "" ? uid : `${uid}/${path}`)
   view
     column gap=8 testId=dtid(active, "discussion")
+      // The total is the site row's Discussion button; this heading does not repeat it.
       row align-items="center" gap=8 min-height=44
         text "Discussion" role="heading" aria-level=2 font="-exact-title3" font-weight=700 color="-exact-label" flex=1
-        if d.count > 0
-          text commentsText(d.count) font="-exact-subheadline" color="-exact-secondary-label" testId=dtid(active, "discussion-count")
       if uid == ""
         column
       else
