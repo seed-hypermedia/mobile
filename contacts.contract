@@ -39,8 +39,9 @@ component ContactsScreen
   view
     column navigationKey=eid navigationScroll=`contacts-${eid}` position="absolute" inset=0 display="flex" flex-direction="column"
       header
+        // A chevron, as on every other pushed screen (Server, Email notifications, Vault).
         button id="back" press=close aria-label="Back" min-height=44 testId="contacts-back"
-          text "Back"
+          image "symbol:back" aria-hidden=true
         text "Contacts" role="heading" aria-level=2 testId="contacts-title"
       list id=`contacts-${eid}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0 keyboardDismissMode="on-drag"
         section
