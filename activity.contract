@@ -105,12 +105,16 @@ component ActivityScreen
                   text formatDay(day.at, now, offset, "day") testId=`activity-day-${day.id}`
                 for item in day.rows key=item.id
                   button press=openRow(item.id, item.at, item.href) testId=`activity-row-${item.id}`
-                    row gap=12 align-items="center" padding-top=8 padding-bottom=8
-                      Avatar(name=item.author, url=item.avatar, size=40)
-                      column flex=1 min-width=0 gap=4
-                        text item.label font="-exact-subheadline" color="-exact-secondary-label"
-                        text item.title font="-exact-headline" color="-exact-label"
-                        text formatDay(item.at, now, offset, "list") font="-exact-caption1" color="-exact-secondary-label"
+                    // One sentence ("Ana replied to you in Doc title") and the time under it, on the shared row size.
+                    row gap=12 align-items="center" padding-top=4 padding-bottom=4
+                      Avatar(name=item.author, url=item.avatar, size=32)
+                      column flex=1 min-width=0 gap=2
+                        // Never clamped: at the largest text sizes a long name must not push the title out of sight.
+                        text font="-exact-body" color="-exact-secondary-label"
+                          text `${item.label} `
+                          text item.title font-weight=600 color="-exact-label"
+                        // The day is the section's header; the row gives only its time.
+                        text formatTime(item.at, offset, "short") font="-exact-footnote" color="-exact-secondary-label" testId=`activity-time-${item.id}`
                       if item.unread
                         row width=8 height=8 border-radius="50%" background-color="brand" aria-label="Unread" testId=`activity-unread-${item.id}`
                       image "symbol:forward-chevron" color="-exact-tertiary-label" aria-label=""
