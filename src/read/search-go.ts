@@ -57,8 +57,9 @@ export function searchHits(entities: any[]): SearchHit[] {
     // Where it lives: the site, then the nearest parent, never the result's own title.
     const parents = names.filter((n) => n !== title)
     const place = parents.length > 1 ? `${parents[0]} › ${parents[parents.length - 1]}` : parents[0] ?? ''
-    const label = kind === 'Doc' ? 'Document' : kind === 'Person' ? 'Profile' : 'Comment'
-    hits.push({kind, url, title, detail: place ? `${label} · ${place}` : label})
+    // The row's icon already says document; only the rarer kinds are named, as in the space directory.
+    const label = kind === 'Doc' ? '' : kind === 'Person' ? 'Profile' : 'Comment'
+    hits.push({kind, url, title, detail: [label, place].filter((s) => s !== '').join(' · ')})
     if (hits.length === MAX_HITS) break
   }
   return hits

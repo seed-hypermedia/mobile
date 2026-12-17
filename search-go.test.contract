@@ -563,3 +563,25 @@ test "search: a query that starts with a space after a single-label host is open
   clock settle
   expect state readSearch.kind == "words"
   expect tree has "search-hit-0"
+
+// The Seed network section lists its results, then "See all results" last, as a list's final row widens it. The
+// read15 fixture server answers this query with one known hit; the section's text reads its descendants in order.
+test "search: See all results follows the network results"
+  at "/me/server"
+  request POST "/read15/start" { }
+  type "me-server-input" "http://127.0.0.1:4791"
+  tap "me-server-connect"
+  clock data
+  back
+  clock settle
+  tap "me-done"
+  clock settle
+  clock data
+  tap "trail-address"
+  clock settle
+  type "site-url" "origin fixture quick"
+  clock data
+  clock settle
+  expect tree has "search-hit-0"
+  expect tree missing "search-hit-1"
+  expect text "search-network" == "Seed networkFirst site search matchSee all results"
