@@ -36,7 +36,7 @@ component ExploreResultRow
       if item.kind == "People"
         Avatar(name=item.title, url="", size=36)
       else
-        image exploreIcon(item.kind) color="brand" aria-hidden=true flex-shrink=0
+        image exploreIcon(item.kind) color="-exact-secondary-label" aria-hidden=true flex-shrink=0
       column flex=1 min-width=0 gap=3
         if passage and item.passageRuns.length > 0
           text "" font="-exact-body" overflow-wrap="anywhere" white-space="pre-wrap"
@@ -60,10 +60,11 @@ component ExploreLandingSection
     open: action
   view
     column gap=4 padding="12px 0" testId=exploreTid(active, `explore-landing-${scope}`)
-      row align-items="center" gap=8 padding="0 16px"
-        text title font="-exact-headline" role="heading" aria-level=2 flex=1 min-width=0
+      // SectionTitle's look; the link names its scope, so it is drawn here.
+      row align-items="center" gap=8 padding="0 16px" min-height=44
+        text title font="-exact-title3" font-weight=700 role="heading" aria-level=2 flex=1 min-width=0
         button press=choose(scope) min-height=44 aria-label=`See all ${scope.toLowerCase()}` testId=exploreTid(active, `explore-see-all-${scope}`)
-          text "See all"
+          text "See all" font="-exact-subheadline" font-weight=600 color="brand"
       if items.length == 0
         text empty font="-exact-subheadline" color="-exact-secondary-label" padding="0 16px"
       else
@@ -114,27 +115,29 @@ component ExploreScreen
   view
     column flex=1 min-height=0 display="flex" flex-direction="column"
       column padding="12px 16px 4px" gap=8
-        text "Explore" font="-exact-title1" role="heading" aria-level=1 testId=exploreTid(active, "explore-title")
+        text "Explore" font="-exact-large-title" font-weight=800 letter-spacing=-0.8 role="heading" aria-level=1 testId=exploreTid(active, "explore-title")
         input type="search" id=`explore-search-${eid}` value=draft input=edit submit=submit enterkeyhint="search"
           placeholder="Search Seed" aria-label="Search Seed" min-height=44 testId=exploreTid(active, "explore-search")
-      row gap=6 overflow-x="auto" overflow-y="hidden" flex-shrink=0 padding="4px 16px" role="group" aria-label="Result type"
+      row gap=4 overflow-x="auto" overflow-y="hidden" flex-shrink=0 padding="0 16px" role="group" aria-label="Result type"
         for name in ["All", "Documents", "Text blocks", "Conversations", "Spaces", "People"] key=name
+          // The same chips as Bookmarks' filters: one look for "show me only this kind".
           button press=choose(name) min-height=44 flex-shrink=0 aria-pressed=(scope == name or (scope == "Your spaces" and name == "Spaces"))
-            buttonStyle=(scope == name or (scope == "Your spaces" and name == "Spaces") ? "filled" : "bordered") testId=exploreTid(active, `explore-scope-${name}`)
-            text name
+            display="flex" align-items="center" testId=exploreTid(active, `explore-scope-${name}`)
+            text name font="-exact-footnote" font-weight=600 padding="6px 10px" border-radius=16
+              background-color=(scope == name or (scope == "Your spaces" and name == "Spaces") ? "-exact-label" : "-exact-secondary-background")
+              color=(scope == name or (scope == "Your spaces" and name == "Spaces") ? "-exact-background" : "-exact-label")
       if scope == "Your spaces"
         text "Sort and filters aren’t available for saved spaces." font="-exact-footnote" color="-exact-secondary-label" padding="4px 16px" testId=exploreTid(active, "explore-local-controls-note")
       else
-        row gap=8 align-items="center" flex-wrap="wrap" padding="4px 16px"
-          button id=`explore-filters-${eid}` press=showFilters min-height=44 testId=exploreTid(active, "explore-filters") aria-label=(filterCount == 0 ? "Filters" : `Filters, ${filterCount} applied`)
+        // One line: Filters at the leading edge, the sort order at the trailing edge (the picker names the order).
+        row gap=8 align-items="center" justify-content="space-between" padding="0 16px"
+          button id=`explore-filters-${eid}` press=showFilters min-height=44 display="flex" flex-direction="row" align-items="center" gap=6 testId=exploreTid(active, "explore-filters") aria-label=(filterCount == 0 ? "Filters" : `Filters, ${filterCount} applied`)
             image "symbol:filter" aria-hidden=true
             text (filterCount == 0 ? "Filters" : `Filters (${filterCount})`)
-          row align-items="center" gap=4 flex=1 min-width=0
-            text "Sort" font="-exact-subheadline" aria-hidden=true
-            select value=sort change=chooseSort min-height=44 flex=1 min-width=0 aria-label="Sort results" testId=exploreTid(active, "explore-sort")
-              for order in ["Relevance", "Recently updated", "Oldest first", "Title"] key=order
-                option value=order
-                  text order
+          select value=sort change=chooseSort min-height=44 flex-shrink=0 aria-label="Sort results" testId=exploreTid(active, "explore-sort")
+            for order in ["Relevance", "Recently updated", "Oldest first", "Title"] key=order
+              option value=order
+                text order
       if filterCount > 0
         button press=clear min-height=44 text-align="start" margin="0 16px" align-self="start"
           aria-label=`Clear all filters${filterSummary == "" ? "" : ": " + filterSummary}` testId=exploreTid(active, "explore-clear-filters")
