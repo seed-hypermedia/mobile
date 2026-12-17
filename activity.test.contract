@@ -7,7 +7,7 @@ test "activity: no identity offers Me"
   expect tree missing "activity-settings"
   tap "activity-open-me"
   clock settle
-  expect tree has "me-empty"
+  expect tree has "me-none-current"
 
 test "activity: grouped days, unread dots, mark all read and push a document"
   fail fetch "https://hyper.media/hm/api/notify"

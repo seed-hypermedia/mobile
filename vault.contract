@@ -99,9 +99,7 @@ component VaultScreen
             header
               text "Identities"
             if ids.length == 0
-              column gap=4
-                text "No identities yet" font="-exact-headline" testId="vault-empty"
-                text "Create an identity, import a key, or connect your remote vault." color="-exact-secondary-label"
+              text "No identities in this vault yet." color="-exact-secondary-label" testId="vault-empty"
             for i in ids key = i.accountId
               row gap=12 align-items="center" width="100%" box-sizing="border-box"
                 link href=path("identity", i.accountId) flex=1 min-width=0
